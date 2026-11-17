@@ -4,7 +4,7 @@ using UnityEngine;
 public class ComboTracker : MonoBehaviour
 {
     public static ComboTracker Instance { get; private set; }
-    const float Window = 2.2f;
+    const float Window = CombatTuning.ComboWindow;
 
     public int Hits { get; private set; }
     public float Damage { get; private set; }

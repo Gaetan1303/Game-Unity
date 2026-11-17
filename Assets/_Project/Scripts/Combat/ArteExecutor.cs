@@ -112,7 +112,7 @@ public static class ArteExecutor
                 foreach (var h in Health.All)
                 {
                     if (h.team != team || h.IsDead) continue;
-                    if (Vector3.Distance(h.transform.position, self.position) > 14f) continue;
+                    if (Vector3.Distance(h.transform.position, self.position) > CombatTuning.HealRange) continue;
                     h.Heal(h.maxHp * a.healPercent);
                     Vector3 p = new Vector3(h.transform.position.x, 0.05f, h.transform.position.z);
                     Fx.Spawn("circle_02", p, 0.8f, 3f, a.tint, 0.7f, flat: true, order: -78);

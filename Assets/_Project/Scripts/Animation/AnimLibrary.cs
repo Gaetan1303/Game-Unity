@@ -5,7 +5,9 @@ using UnityEngine;
 public static class AnimLibrary
 {
     static readonly Dictionary<string, AnimSet> sets = new Dictionary<string, AnimSet>();
-    static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+    // cache des sprites par AnimSet puis par nom : AUCUNE concaténation de string à la lecture (avant : une string allouée
+    // par acteur et par image dans SpriteActor.ApplyPose)
+    static readonly Dictionary<AnimSet, Dictionary<string, Sprite>> sprites = new Dictionary<AnimSet, Dictionary<string, Sprite>>();
     static readonly HashSet<string> warned = new HashSet<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -19,7 +21,12 @@ public static class AnimLibrary
         if (sets.TryGetValue(name, out s) && s != null) return s;
         var ta = Resources.Load<TextAsset>("Animations/" + name);
         if (ta == null) { Warn("set:" + name, $"Animations/{name}.json introuvable dans un dossier Resources."); return null; }
-        s = JsonUtility.FromJson<AnimSet>(ta.text);
+        try { s = JsonUtility.FromJson<AnimSet>(ta.text); }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"Animations/{name}.json invalide : {e.Message}");
+            return null;
+        }
         sets[name] = s;
         return s;
     }
@@ -30,17 +37,31 @@ public static class AnimLibrary
     /// </summary>
     public static Sprite GetSprite(AnimSet set, string name, Sprite self)
     {
-        if (string.IsNullOrEmpty(name) || name == "$self") return self;
-        string key = set.folder + "/" + name;
+        if (string.IsNullOrEmpty(name) || name == "$self" || set == null) return self;
+
+        Dictionary<string, Sprite> perSet;
+        if (!sprites.TryGetValue(set, out perSet)) { perSet = new Dictionary<string, Sprite>(); sprites[set] = perSet; }
+
         Sprite sp;
-        if (sprites.TryGetValue(key, out sp)) return sp;
+        if (perSet.TryGetValue(name, out sp))
+        {
+            // sp != null : sprite valide ; object.ReferenceEquals(sp, null) : sprite connu comme introuvable (déjà signalé).
+            // Un sprite détruit (« faux null » Unity) retombe plus bas et est rechargé.
+            if (sp != null || object.ReferenceEquals(sp, null)) return sp;
+        }
+
+        sp = null;
         foreach (var cand in name.Split('|'))
         {
             sp = Resources.Load<Sprite>("Sprites/" + set.folder + "/" + cand.Trim());
             if (sp != null) break;
         }
-        if (sp == null) Warn("spr:" + key, $"Sprite introuvable : Sprites/{key}");
-        sprites[key] = sp;
+        if (sp == null)
+        {
+            sp = null;
+            Warn("spr:" + set.folder + "/" + name, $"Sprite introuvable : Sprites/{set.folder}/{name}");
+        }
+        perSet[name] = sp;
         return sp;
     }
 }

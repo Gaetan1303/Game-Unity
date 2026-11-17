@@ -12,9 +12,17 @@ public class Health : MonoBehaviour
     public bool invulnerable;
     public float damageMultiplier = 1f;
 
-    [NonSerialized] public bool guarding;
-    [NonSerialized] public float guardStartTime;
-    [NonSerialized] public float armorUntil;   // super armure : ignore vacillement/projection
+    // État de garde / armure : écrit uniquement via SetGuard / GrantArmor (avant : champs publics modifiables de l'extérieur)
+    public bool Guarding { get; private set; }
+    public float GuardStartTime { get; private set; }
+    /// <summary>Super armure : ignore vacillement/projection jusqu'à cet instant.</summary>
+    public float ArmorUntil { get; private set; }
+
+    /// <summary>Dormant : ne peut pas être touché (ennemi d'une rencontre qui n'a pas encore commencé).</summary>
+    public bool Dormant { get; set; }
+
+    /// <summary>Rayon du corps (CharacterController), mis en cache pour les zones de dégâts.</summary>
+    public float BodyRadius { get; private set; } = 0.4f;
 
     public float Current { get; private set; }
     public float Poise { get; private set; }
@@ -26,7 +34,7 @@ public class Health : MonoBehaviour
     public event Action OnDied;
     public event Action OnPerfectGuard;
 
-    /// <summary>Registre de tous les Health actifs : évite les FindObjectsByType dans les IA (allocations par image).</summary>
+    /// <summary>Registre de tous les Health actifs : évite les FindObjectsByType dans les IA et les zones de dégâts.</summary>
     public static readonly List<Health> All = new List<Health>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -37,7 +45,12 @@ public class Health : MonoBehaviour
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }
 
-    void Awake() { Current = maxHp; Poise = maxPoise; }
+    void Awake()
+    {
+        Current = maxHp; Poise = maxPoise;
+        var cc = GetComponent<CharacterController>();
+        if (cc != null) BodyRadius = cc.radius;
+    }
 
     public void Init(float max)
     {
@@ -45,7 +58,19 @@ public class Health : MonoBehaviour
         OnChanged?.Invoke(Current, maxHp);
     }
 
-    void Update() { if (Time.time - lastHit > 1.8f) Poise = maxPoise; }
+    void Update() { if (Time.time - lastHit > CombatTuning.PoiseRegenDelay) Poise = maxPoise; }
+
+    public void SetGuard(bool on, float startTime)
+    {
+        Guarding = on;
+        GuardStartTime = startTime;
+    }
+
+    /// <summary>Super armure pendant 'seconds' secondes (ne raccourcit jamais une armure déjà active).</summary>
+    public void GrantArmor(float seconds)
+    {
+        ArmorUntil = Mathf.Max(ArmorUntil, Time.time + seconds);
+    }
 
     public void Heal(float amount)
     {
@@ -59,12 +84,12 @@ public class Health : MonoBehaviour
     {
         if (IsDead || invulnerable) return 0f;
 
-        if (guarding)
+        if (Guarding)
         {
-            if (Time.time - guardStartTime < 0.18f) { OnPerfectGuard?.Invoke(); return 0f; } // garde parfaite
-            d.amount *= 0.2f; d.poiseDamage = 0f; d.launch = 0f; d.knockdown = false;
+            if (Time.time - GuardStartTime < CombatTuning.PerfectGuardWindow) { OnPerfectGuard?.Invoke(); return 0f; } // garde parfaite
+            d.amount *= CombatTuning.GuardDamageFactor; d.poiseDamage = 0f; d.launch = 0f; d.knockdown = false;
         }
-        if (Time.time < armorUntil) { d.poiseDamage = 0f; d.launch = 0f; d.knockdown = false; }
+        if (Time.time < ArmorUntil) { d.poiseDamage = 0f; d.launch = 0f; d.knockdown = false; }
 
         float dmg = d.amount > 0f ? Mathf.Max(1f, Mathf.Round(d.amount * damageMultiplier)) : 0f;
         Current = Mathf.Max(0f, Current - dmg);

@@ -5,22 +5,29 @@ using UnityEngine;
 /// <summary>
 /// Artes du héros. Attaque (J) + direction = artes STANDARD, Technique (K) + direction = artes TECHNIQUES.
 /// Index : 0 neutre, 1 avant (vers la cible), 2 haut, 3 bas. Un arte peut annuler la récupération d'une attaque qui a touché.
+/// Un arte demandé trop tôt (pendant l'action en cours) est mémorisé 0,2 s et lancé dès que c'est possible.
 /// </summary>
-[RequireComponent(typeof(PlayerController), typeof(PlayerStats))]
+[RequireComponent(typeof(PlayerController), typeof(PlayerStats), typeof(Knockable), typeof(TargetSelector))]
 public class ArteCaster : MonoBehaviour
 {
+    public const int SlotCount = 4;
+    const float BufferWindow = 0.2f;
+
     [Tooltip("0 = neutre (attaque normale, laisser vide), 1 = avant, 2 = haut, 3 = bas")]
-    public ArteData[] standard = new ArteData[4];
+    public ArteData[] standard = new ArteData[SlotCount];
     [Tooltip("0 = neutre, 1 = avant, 2 = haut, 3 = bas")]
-    public ArteData[] technical = new ArteData[4];
+    public ArteData[] technical = new ArteData[SlotCount];
 
     PlayerController pc;
     PlayerStats stats;
     TargetSelector sel;
     Knockable kn;
+    Health hp;
     readonly Dictionary<ArteData, float> cd = new Dictionary<ArteData, float>();
     Coroutine running;
     bool inRecovery;
+    ArteData buffered;
+    float bufferedAt;
 
     public bool IsCasting { get; private set; }
     public string Message { get; private set; }
@@ -32,17 +39,33 @@ public class ArteCaster : MonoBehaviour
     public float CooldownLeft(ArteData a) => (a != null && cd.TryGetValue(a, out float t)) ? Mathf.Max(0f, t - Time.time) : 0f;
     public bool Affordable(ArteData a) => a != null && (stats.InOverlimit || stats.Tp >= a.tpCost);
 
+    /// <summary>Arte standard de l'emplacement i (null si vide ou hors limites).</summary>
+    public ArteData GetStandard(int i) => Slot(standard, i);
+    /// <summary>Arte technique de l'emplacement i (null si vide ou hors limites).</summary>
+    public ArteData GetTechnical(int i) => Slot(technical, i);
+
+    static ArteData Slot(ArteData[] arr, int i) => (arr != null && i >= 0 && i < arr.Length) ? arr[i] : null;
+
+    // Un tableau redimensionné dans l'inspecteur ne doit pas faire planter (IndexOutOfRange) : on force 4 emplacements.
+    void OnValidate()
+    {
+        if (standard == null || standard.Length != SlotCount) System.Array.Resize(ref standard, SlotCount);
+        if (technical == null || technical.Length != SlotCount) System.Array.Resize(ref technical, SlotCount);
+    }
+
     void Awake()
     {
         pc = GetComponent<PlayerController>();
         stats = GetComponent<PlayerStats>();
         sel = GetComponent<TargetSelector>();
         kn = GetComponent<Knockable>();
-        GetComponent<Health>().OnStaggered += _ => Interrupt();   // un coup qui fait vaciller interrompt l'incantation
+        hp = GetComponent<Health>();
+        hp.OnStaggered += _ => Interrupt();   // un coup qui fait vaciller interrompt l'incantation
     }
 
     void Interrupt()
     {
+        buffered = null;
         if (!IsCasting) return;
         if (running != null) StopCoroutine(running);
         running = null;
@@ -50,8 +73,8 @@ public class ArteCaster : MonoBehaviour
         Say("Interrompu !");
     }
 
-    public void TryStandard(ArteDir d) { if (d != ArteDir.Neutral) Try(standard[(int)d]); }
-    public void TryTechnical(ArteDir d) { Try(technical[(int)d]); }
+    public void TryStandard(ArteDir d) { if (d != ArteDir.Neutral) Try(Slot(standard, (int)d)); }
+    public void TryTechnical(ArteDir d) { Try(Slot(technical, (int)d)); }
 
     bool CanStart()
     {
@@ -60,9 +83,18 @@ public class ArteCaster : MonoBehaviour
         return pc.CanAct || Time.time < pc.cancelUntil;                    // annulation d'une attaque qui a touché
     }
 
+    void Update()
+    {
+        if (buffered == null) return;
+        if (hp.IsDead || kn.Stunned || Time.time - bufferedAt > BufferWindow) { buffered = null; return; }
+        if (CanStart()) { var a = buffered; buffered = null; Try(a); }
+    }
+
     void Try(ArteData a)
     {
-        if (a == null || !CanStart()) return;
+        if (a == null) return;
+        if (!CanStart()) { buffered = a; bufferedAt = Time.time; return; }   // trop tôt : on mémorise la demande
+        buffered = null;
         if (!stats.InOverlimit && Time.time < (cd.TryGetValue(a, out float t) ? t : 0f)) return;
         if (!stats.TrySpend(a.tpCost)) { Say("Pas assez de TP !"); return; }
 

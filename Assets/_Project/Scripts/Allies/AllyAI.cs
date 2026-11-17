@@ -59,8 +59,8 @@ public class AllyAI : MonoBehaviour
         float best = float.MaxValue; target = null;
         foreach (var e in EnemyAI.All)
         {
-            var h = e.GetComponent<Health>();
-            if (!e.Active || h.IsDead) continue;
+            var h = e.Health;
+            if (!e.Active || h == null || h.IsDead) continue;
             float d = (e.transform.position - transform.position).sqrMagnitude;
             if (d < best) { best = d; target = e.transform; }
         }
@@ -114,7 +114,7 @@ public class AllyAI : MonoBehaviour
         }
 
         if (cc.isGrounded && vy < 0) vy = -2f;
-        vy += -25f * Time.deltaTime;
+        vy += ActorPhysics.Gravity * Time.deltaTime;
         move.y = vy;
         cc.Move(move * Time.deltaTime);
     }

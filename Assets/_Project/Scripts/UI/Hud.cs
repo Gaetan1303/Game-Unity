@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>HUD en OnGUI (aucun Canvas à configurer), résolution virtuelle 1080p.</summary>
+[RequireComponent(typeof(Health), typeof(PlayerStats), typeof(ArteCaster), typeof(TargetSelector))]
 public class Hud : MonoBehaviour
 {
     Health hp; PlayerStats stats; ArteCaster caster; TargetSelector sel;
@@ -34,7 +35,7 @@ public class Hud : MonoBehaviour
     bool ToGui(Vector3 world, out Vector2 p)
     {
         p = Vector2.zero;
-        var cam = Camera.main; if (cam == null) return false;
+        var cam = PixelView.Cam; if (cam == null) return false;
         Vector3 sp = cam.WorldToScreenPoint(world);
         if (sp.z <= 0f) return false;
         float s = Screen.height / H;
@@ -66,7 +67,7 @@ public class Hud : MonoBehaviour
     // ---------- dessin ----------
     void OnGUI()
     {
-        if (hp == null) return;
+        if (hp == null || stats == null || caster == null) return;
         if (st == null) { st = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false }; }
         float s = Screen.height / H;
         W = Screen.width / s;
@@ -81,13 +82,12 @@ public class Hud : MonoBehaviour
         foreach (var e in EnemyAI.All)
         {
             if (e == null || !e.Active) continue;
-            var eh = e.GetComponent<Health>(); if (eh == null || eh.IsDead) continue;
-            var ecc = e.GetComponent<CharacterController>();
-            if (!ToGui(e.transform.position + Vector3.up * (ecc.height * 0.5f + 1.3f), out Vector2 p)) continue;
+            var eh = e.Health; if (eh == null || eh.IsDead) continue;
+            if (!ToGui(e.transform.position + Vector3.up * (e.BodyHeight * 0.5f + 1.3f), out Vector2 p)) continue;
             Bar(new Rect(p.x - 45, p.y, 90, 8), eh.Current / eh.maxHp, new Color(0.9f, 0.2f, 0.2f));
             Bar(new Rect(p.x - 45, p.y + 11, 90, 4), eh.Poise / Mathf.Max(1f, eh.maxPoise), new Color(1f, 0.8f, 0.2f));
             Txt(new Rect(p.x - 100, p.y - 24, 200, 22), e.name, 15, TextAnchor.UpperCenter);
-            if (sel.Current == e.transform)
+            if (sel != null && sel.Current == e.transform)
                 Txt(new Rect(p.x - 20, p.y - 52, 40, 30), "▼", 28, TextAnchor.UpperCenter, new Color(1f, 0.85f, 0.2f));
         }
 
@@ -116,8 +116,8 @@ public class Hud : MonoBehaviour
         ArteDir[] dirs = { ArteDir.Neutral, ArteDir.Forward, ArteDir.Up, ArteDir.Down };
         for (int i = 0; i < 4; i++)
         {
-            ArteCell(cx + i * 310f, ry, caster.standard[i], DirLabel(dirs[i], "J"), i == 0 ? "Attaque" : null);
-            ArteCell(cx + i * 310f, ry + 40f, caster.technical[i], DirLabel(dirs[i], "K"));
+            ArteCell(cx + i * 310f, ry, caster.GetStandard(i), DirLabel(dirs[i], "J"), i == 0 ? "Attaque" : null);
+            ArteCell(cx + i * 310f, ry + 40f, caster.GetTechnical(i), DirLabel(dirs[i], "K"));
         }
 
         // --- Overlimit + objets ---

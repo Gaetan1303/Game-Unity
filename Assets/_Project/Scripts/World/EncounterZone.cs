@@ -12,7 +12,11 @@ public class EncounterZone : MonoBehaviour
     bool started, cleared;
     Transform hero;
 
-    void Awake() { foreach (var e in enemies) if (e != null) e.Active = false; }
+    void Awake()
+    {
+        if (enemies == null) enemies = new EnemyAI[0];      // rencontre sans ennemis assignés : pas de NullReference
+        foreach (var e in enemies) if (e != null) e.Active = false;
+    }
 
     void Start() { var p = FindFirstObjectByType<PlayerController>(); if (p != null) hero = p.transform; }
 
@@ -21,7 +25,7 @@ public class EncounterZone : MonoBehaviour
         foreach (var e in enemies)
         {
             if (e == null) continue;
-            var h = e.GetComponent<Health>();
+            var h = e.Health;
             if (h != null && !h.IsDead) return false;
         }
         return true;

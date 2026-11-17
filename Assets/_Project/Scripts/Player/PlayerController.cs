@@ -8,14 +8,14 @@ public enum ArteDir { Neutral, Forward, Up, Down }
 /// Déplacement façon LMBS : en combat on est verrouillé sur la cible et on avance/recule le long de la LIGNE vers elle.
 /// Maj = course libre (3D). Attaque + direction = artes standard, Technique + direction = artes techniques.
 /// </summary>
-[RequireComponent(typeof(CharacterController), typeof(Health), typeof(Knockable))]
+[RequireComponent(typeof(CharacterController), typeof(Health), typeof(Knockable), typeof(TargetSelector), typeof(PlayerStats))]
 public class PlayerController : MonoBehaviour
 {
     [Header("Mouvement")]
     public float moveSpeed = 6f;
     public float freeRunSpeed = 8f;
     public float jumpHeight = 1.5f;
-    public float gravity = -25f;
+    public float gravity = ActorPhysics.Gravity;
     public float turnSpeed = 1080f;
 
     [Header("Attaque normale (combo x3)")]
@@ -51,13 +51,18 @@ public class PlayerController : MonoBehaviour
         sel = GetComponent<TargetSelector>();
         stats = GetComponent<PlayerStats>();
         caster = GetComponent<ArteCaster>();
+        if (sel == null || stats == null || caster == null)
+        {
+            Debug.LogError($"PlayerController : TargetSelector, PlayerStats et ArteCaster sont requis sur '{name}'.", this);
+            enabled = false;
+        }
     }
 
     void OnEnable() { CombatUtil.HitLanded += OnHitLanded; }
     void OnDisable() { CombatUtil.HitLanded -= OnHitLanded; }
 
     // un coup qui touche ouvre une fenêtre d'annulation : on peut enchaîner un arte
-    void OnHitLanded(Health t, DamageInfo d, float dealt) { if (d.fromHero) cancelUntil = Time.time + 0.5f; }   // (avant : un coup d'allié ouvrait aussi la fenêtre)
+    void OnHitLanded(Health t, DamageInfo d, float dealt) { if (d.fromHero) cancelUntil = Time.time + CombatTuning.CancelWindow; }   // (avant : un coup d'allié ouvrait aussi la fenêtre)
 
     void Start()
     {
@@ -129,7 +134,7 @@ public class PlayerController : MonoBehaviour
         bool wantGuard = GameInput.GuardHeld() && !kn.Stunned && !caster.IsCasting && Time.time >= lockUntil && cc.isGrounded;
         if (wantGuard && !Guarding) guardStart = Time.time;
         Guarding = wantGuard;
-        hp.guarding = Guarding; hp.guardStartTime = guardStart;
+        hp.SetGuard(Guarding, guardStart);
 
         if (kn.Stunned) { vy = -2f; return; }   // Knockable gère le déplacement
 

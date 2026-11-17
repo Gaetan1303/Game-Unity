@@ -6,7 +6,7 @@ using UnityEngine;
 
 public static class GameSetupMenu
 {
-    const string ArteDir = "Assets/_Project/ScriptableObjects/Artes";
+    const string ArteFolder = "Assets/_Project/ScriptableObjects/Artes";
     const string WorldDir = "Assets/_Project/ScriptableObjects/Worlds";
     const string SceneDir = "Assets/_Project/Scenes";
     const string Env = SpriteImporter.Root + "/Env/";
@@ -31,8 +31,8 @@ public static class GameSetupMenu
     /// <summary>Crée l'arte s'il manque. Un arte existant n'est JAMAIS écrasé (vos réglages restent), sauf via « Réinitialiser les artes ».</summary>
     static ArteData MakeArte(string file, System.Action<ArteData> fill)
     {
-        EnsureFolder(ArteDir);
-        string path = $"{ArteDir}/{file}.asset";
+        EnsureFolder(ArteFolder);
+        string path = $"{ArteFolder}/{file}.asset";
         var a = AssetDatabase.LoadAssetAtPath<ArteData>(path);
         bool created = false;
         if (a == null) { a = ScriptableObject.CreateInstance<ArteData>(); AssetDatabase.CreateAsset(a, path); created = true; }
@@ -58,7 +58,7 @@ public static class GameSetupMenu
         EditorBuildSettings.scenes = list.ToArray();
     }
 
-    static ArteData Load(string f) => AssetDatabase.LoadAssetAtPath<ArteData>($"{ArteDir}/{f}.asset");
+    static ArteData Load(string f) => AssetDatabase.LoadAssetAtPath<ArteData>($"{ArteFolder}/{f}.asset");
 
     [MenuItem("Jeu/1 - Créer les artes manquants")]
     public static void CreateArtes()

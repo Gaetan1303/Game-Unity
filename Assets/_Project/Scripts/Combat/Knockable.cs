@@ -34,11 +34,13 @@ public class Knockable : MonoBehaviour
 
     void Stagger(DamageInfo d)
     {
+        bool wasAirborne = airborne;      // à lire AVANT de repasser airborne à true
         impulse = d.knockback;
         if (d.launch > 0f)
         {
             airborne = true;
-            vy = airborne && vy > 0f ? Mathf.Max(d.launch * 0.7f, vy) : d.launch;
+            // déjà en l'air et encore en montée : on garde la meilleure vitesse (jongle) ; sinon projection normale
+            vy = (wasAirborne && vy > 0f) ? Mathf.Max(d.launch * 0.7f, vy) : d.launch;
             stunUntil = Time.time + 0.5f;
         }
         else if (d.knockdown) downUntil = Time.time + 1.1f;
@@ -66,7 +68,7 @@ public class Knockable : MonoBehaviour
         }
 
         bool down = Down;
-        if (wasDown && !down) hp.armorUntil = Mathf.Max(hp.armorUntil, Time.time + wakeUpArmor);
+        if (wasDown && !down) hp.GrantArmor(wakeUpArmor);
         wasDown = down;
     }
 }

@@ -28,7 +28,21 @@ public class EnemyAI : MonoBehaviour
     public WorldData conquersWorldOnDeath;
 
     /// <summary>Dormant tant que la rencontre n'a pas commencé.</summary>
-    public bool Active { get; set; }
+    public bool Active
+    {
+        get { return active; }
+        set
+        {
+            active = value;
+            if (hp == null) hp = GetComponent<Health>();
+            if (hp != null) hp.Dormant = !value;     // un ennemi dormant ne peut pas être touché hors rencontre
+        }
+    }
+    bool active;
+
+    /// <summary>Accès en cache (évite des GetComponent dans les boucles de ciblage / HUD).</summary>
+    public Health Health { get { return hp; } }
+    public float BodyHeight { get { return cc != null ? cc.height : 1f; } }
     public bool Attacking => attacking;
     /// <summary>(délai avant le coup, durée totale, onde de choc ?) pour caler l'animation.</summary>
     public event System.Action<float, float, bool> AttackStarted;
@@ -47,6 +61,7 @@ public class EnemyAI : MonoBehaviour
         cc = GetComponent<CharacterController>();
         hp = GetComponent<Health>();
         kn = GetComponent<Knockable>();
+        hp.Dormant = !active;
     }
 
     void Start()
@@ -108,7 +123,7 @@ public class EnemyAI : MonoBehaviour
         }
 
         if (cc.isGrounded && vy < 0) vy = -2f;
-        vy += -25f * Time.deltaTime;
+        vy += ActorPhysics.Gravity * Time.deltaTime;
         move.y = vy;
         cc.Move(move * Time.deltaTime);
     }
@@ -120,7 +135,7 @@ public class EnemyAI : MonoBehaviour
         bool slam = bossSlam && atkCount % 3 == 0;
         float hitT = slam ? 0.9f : windup;
         AttackStarted?.Invoke(hitT, hitT + 0.35f, slam);
-        if (superArmor) hp.armorUntil = Time.time + windup + 0.8f;
+        if (superArmor) hp.GrantArmor(windup + 0.8f);
 
         // télégraphe : un "!" au-dessus de la tête
         Fx.Spawn("star_01", transform.position + Vector3.up * (cc.height * 0.5f + 0.9f), 0.6f, 1.2f, new Color(1f, 0.2f, 0.2f), windup, order: 90);

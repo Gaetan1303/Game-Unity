@@ -16,10 +16,31 @@ public class SpriteImporter : AssetPostprocessor
     [System.Serializable] class Entry { public string folder; public float base_ppu = 16f; public float ppu = 16f; public string filter = "Point"; }
     [System.Serializable] class Config { public Entry[] folders; }
 
+    // PPU de repli pour un dossier absent de SpritePack.json (norme du projet : 24, cf. PixelView.PPU)
+    const float DefaultPpu = 24f;
+
+    static Config cached;
+    static System.DateTime cachedStamp;
+    static bool warnedMissing;
+
+    /// <summary>Config mise en cache (relue seulement si le fichier change) : avant, relue et analysée pour CHAQUE texture importée.</summary>
     static Config LoadConfig()
     {
-        try { return JsonUtility.FromJson<Config>(File.ReadAllText(ConfigPath)); }
-        catch { return null; }
+        if (!File.Exists(ConfigPath))
+        {
+            if (!warnedMissing) { warnedMissing = true; Debug.LogWarning($"SpriteImporter : {ConfigPath} introuvable, PPU par défaut = {DefaultPpu}."); }
+            return null;
+        }
+        var stamp = File.GetLastWriteTimeUtc(ConfigPath);
+        if (cached != null && stamp == cachedStamp) return cached;
+        try { cached = JsonUtility.FromJson<Config>(File.ReadAllText(ConfigPath)); }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"SpriteImporter : {ConfigPath} illisible ({e.Message}), PPU par défaut = {DefaultPpu}.");
+            cached = new Config();      // signalé une seule fois par version du fichier
+        }
+        cachedStamp = stamp;
+        return cached;
     }
 
     void OnPreprocessTexture()
@@ -28,7 +49,7 @@ public class SpriteImporter : AssetPostprocessor
         var ti = (TextureImporter)assetImporter;
 
         string folder = assetPath.Substring(Root.Length).TrimStart('/').Split('/')[0];
-        float ppu = 16f; string filter = "Point";
+        float ppu = DefaultPpu; string filter = "Point";
         var cfg = LoadConfig();
         if (cfg != null && cfg.folders != null)
             foreach (var f in cfg.folders)

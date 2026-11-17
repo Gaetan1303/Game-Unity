@@ -25,7 +25,10 @@ public class CameraFollow : MonoBehaviour
     Vector3 smoothPos;
     bool init;
 
-    void Awake() { cam = GetComponent<Camera>(); }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { shake = 0f; }
+
+    void Awake() { cam = GetComponent<Camera>(); PixelView.SetCamera(cam); }
 
     void LateUpdate()
     {
@@ -62,7 +65,13 @@ public class CameraFollow : MonoBehaviour
             shake = Mathf.MoveTowards(shake, 0f, Time.unscaledDeltaTime * 1.5f);
         }
         transform.position = pos;
-        transform.LookAt(focus + Vector3.up * 1f);
-        if (pixelPerfect) transform.position = PixelView.Snap(transform.position);
+        if (pixelPerfect)
+        {
+            // Rotation FIXE dérivée de l'offset. Viser 'focus' depuis une caméra qui traîne derrière (smoothPos) faisait
+            // varier la rotation pendant les déplacements, donc tourner la grille de pixels de PixelView.Snap (scintillement).
+            transform.rotation = Quaternion.LookRotation(Vector3.up - offset);
+            transform.position = PixelView.Snap(transform.position);
+        }
+        else transform.LookAt(focus + Vector3.up * 1f);
     }
 }

@@ -66,7 +66,7 @@ public class AnimPlayer
         frame = i;
         var f = Clip.frames[i];
         if (!string.IsNullOrEmpty(f.s)) curSprite = f.s;
-        if (i > 0 || Clip != null) blendFrom = Pose;   // continuité même si le frame précédent n'a pas fini de glisser
+        blendFrom = Pose;                              // continuité même si le frame précédent n'a pas fini de glisser
         if (!string.IsNullOrEmpty(f.ev) && Event != null) Event(f.ev);
     }
 
@@ -89,23 +89,10 @@ public class AnimPlayer
 
     static float EaseOutCubic(float k) { float u = 1f - k; return 1f - u * u * u; }
 
-    static void ParseTint(string hex, out float r, out float g, out float b)
-    {
-        r = g = b = 1f;
-        if (string.IsNullOrEmpty(hex) || hex.Length < 7 || hex[0] != '#') return;
-        try
-        {
-            r = Convert.ToInt32(hex.Substring(1, 2), 16) / 255f;
-            g = Convert.ToInt32(hex.Substring(3, 2), 16) / 255f;
-            b = Convert.ToInt32(hex.Substring(5, 2), 16) / 255f;
-        }
-        catch (FormatException) { r = g = b = 1f; }
-    }
-
     AnimPose Target(AnimFrame f)
     {
         var p = new AnimPose { sprite = curSprite, x = f.x, y = f.y, rot = f.rot, sx = f.sx > 0f ? f.sx : 1f, sy = f.sy > 0f ? f.sy : 1f };
-        ParseTint(f.tint, out p.tr, out p.tg, out p.tb);
+        f.GetTint(out p.tr, out p.tg, out p.tb);
         return p;
     }
 

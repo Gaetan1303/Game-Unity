@@ -1,11 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Spawn d'effets 2D pixelisés : fondu, zoom, rotation, face caméra, orientation par rotation (jamais par retournement).</summary>
+/// <summary>
+/// Spawn d'effets 2D pixelisés : fondu, zoom, rotation, face caméra, orientation par rotation (jamais par retournement).
+/// Les effets à durée finie et les images rémanentes sont recyclés (pool) : pas de GameObject créé/détruit à chaque effet.
+/// </summary>
 public static class Fx
 {
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
-    static readonly HashSet<string> warned = new HashSet<string>();
+    static readonly HashSet<string> warned = new HashSet<string>();     // sprites introuvables (déjà signalés)
+    static readonly Stack<FxSprite> fxPool = new Stack<FxSprite>();
+    static readonly Stack<GhostFade> ghostPool = new Stack<GhostFade>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { cache.Clear(); warned.Clear(); fxPool.Clear(); ghostPool.Clear(); }
 
     /// <summary>Direction vers laquelle chaque arc "bombe" dans l'image d'origine (y vers le haut). Mesuré sur les sprites.</summary>
     static readonly Dictionary<string, Vector2> bulge = new Dictionary<string, Vector2>
@@ -17,27 +25,41 @@ public static class Fx
     public static Sprite Get(string name)
     {
         if (cache.TryGetValue(name, out var s) && s != null) return s;
+        if (warned.Contains(name)) return null;          // déjà signalé introuvable : pas de Resources.Load à chaque appel
         s = Resources.Load<Sprite>("Sprites/Fx/" + name);
-        if (s == null && warned.Add(name)) Debug.LogWarning($"Sprite FX introuvable : Sprites/Fx/{name} (menu Jeu > 0 - Importer les sprites)");
+        if (s == null)
+        {
+            warned.Add(name);
+            Debug.LogWarning($"Sprite FX introuvable : Sprites/Fx/{name} (menu Jeu > 0 - Importer les sprites)");
+            return null;
+        }
         cache[name] = s;
         return s;
     }
 
     /// <param name="size0">taille monde au début (unités)</param><param name="size1">taille à la fin</param>
-    /// <param name="life">durée ; float.PositiveInfinity = permanent (détruit par l'appelant)</param>
+    /// <param name="life">durée ; float.PositiveInfinity = permanent (détruit par l'appelant, jamais recyclé)</param>
     public static FxSprite Spawn(string sprite, Vector3 pos, float size0, float size1, Color color, float life,
                                  float spin = 0f, bool flat = false, bool flipX = false, float angle = 0f,
                                  float stretchY = 1f, Vector3 vel = default(Vector3), int order = 50)
     {
         var sp = Get(sprite);
         if (sp == null) return null;
-        var go = new GameObject("FX_" + sprite);
-        go.transform.position = pos;
-        var sr = go.AddComponent<SpriteRenderer>();
+
+        FxSprite fx = null;
+        while (fxPool.Count > 0 && fx == null) fx = fxPool.Pop();    // ignore les entrées détruites (changement de scène)
+        if (fx == null)
+        {
+            var go = new GameObject("FX");
+            fx = go.AddComponent<FxSprite>();
+            fx.sr = go.AddComponent<SpriteRenderer>();
+        }
+        else fx.gameObject.SetActive(true);
+
+        fx.transform.position = pos;
+        var sr = fx.sr;
         sr.sprite = sp; sr.sortingOrder = order; sr.flipX = flipX;
-        var fx = go.AddComponent<FxSprite>();
-        fx.sr = sr; fx.life = life; fx.size0 = size0; fx.size1 = size1; fx.color = color;
-        fx.spin = spin; fx.flat = flat; fx.angle = angle; fx.stretchY = stretchY; fx.vel = vel;
+        fx.Begin(life, size0, size1, color, spin, flat, angle, stretchY, vel, !float.IsPositiveInfinity(life));
         fx.Tick(0f);
         return fx;
     }
@@ -68,23 +90,38 @@ public static class Fx
     public static void Ghost(Sprite sp, Vector3 pos, Quaternion rot, Vector3 scale, bool flipX, Color c, float life)
     {
         if (sp == null) return;
-        var go = new GameObject("Ghost");
-        go.transform.position = pos; go.transform.rotation = rot; go.transform.localScale = scale;
-        var sr = go.AddComponent<SpriteRenderer>();
+        GhostFade g = null;
+        while (ghostPool.Count > 0 && g == null) g = ghostPool.Pop();
+        if (g == null)
+        {
+            var go = new GameObject("Ghost");
+            g = go.AddComponent<GhostFade>();
+            g.sr = go.AddComponent<SpriteRenderer>();
+        }
+        else g.gameObject.SetActive(true);
+
+        var t = g.transform;
+        t.position = pos; t.rotation = rot; t.localScale = scale;
+        var sr = g.sr;
         sr.sprite = sp; sr.flipX = flipX; sr.color = c; sr.sortingOrder = -1;
-        var g = go.AddComponent<GhostFade>();
-        g.sr = sr; g.life = life; g.a0 = c.a;
+        g.Begin(life, c.a);
     }
+
+    internal static void Release(FxSprite fx) { fx.gameObject.SetActive(false); fxPool.Push(fx); }
+    internal static void ReleaseGhost(GhostFade g) { g.gameObject.SetActive(false); ghostPool.Push(g); }
 }
 
 public class GhostFade : MonoBehaviour
 {
     public SpriteRenderer sr; public float life = 0.25f, a0 = 0.5f;
     float t;
+
+    public void Begin(float lifeTime, float startAlpha) { life = lifeTime; a0 = startAlpha; t = 0f; }
+
     void Update()
     {
         t += Time.deltaTime;
-        if (t >= life) { Destroy(gameObject); return; }
+        if (t >= life) { Fx.ReleaseGhost(this); return; }
         var c = sr.color; c.a = a0 * (1f - t / life); sr.color = c;
     }
 }
@@ -97,8 +134,17 @@ public class FxSprite : MonoBehaviour
     public Color color = Color.white;
     public Vector3 vel;
     float t;
+    bool pooled;
 
     public bool FlipX { set { if (sr) sr.flipX = value; } }
+
+    /// <summary>(Ré)initialise l'effet : appelé à chaque Spawn, y compris pour un objet recyclé.</summary>
+    public void Begin(float lifeTime, float s0, float s1, Color col, float spinSpeed, bool isFlat, float startAngle,
+                      float stretch, Vector3 velocity, bool recycle)
+    {
+        life = lifeTime; size0 = s0; size1 = s1; color = col; spin = spinSpeed; flat = isFlat;
+        angle = startAngle; stretchY = stretch; vel = velocity; pooled = recycle; t = 0f;
+    }
 
     void Update() { Tick(Time.deltaTime); }
 
@@ -106,8 +152,12 @@ public class FxSprite : MonoBehaviour
     {
         t += dt;
         bool forever = float.IsPositiveInfinity(life);
-        float k = forever ? 0f : t / life;
-        if (k >= 1f) { Destroy(gameObject); return; }
+        float k = forever ? 0f : (life > 0f ? t / life : 1f);
+        if (k >= 1f)
+        {
+            if (pooled) Fx.Release(this); else Destroy(gameObject);
+            return;
+        }
 
         transform.position += vel * dt;
         angle += spin * dt;

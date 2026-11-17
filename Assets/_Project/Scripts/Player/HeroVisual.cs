@@ -6,6 +6,7 @@ using UnityEngine;
 /// 3 attaques distinctes, un clip par type d'arte, touché / projeté / à terre / relevé / mort / victoire.
 /// Les attaques sont calées sur le moment réel des dégâts (évènement "hit" / "release").
 /// </summary>
+[RequireComponent(typeof(PlayerController), typeof(ArteCaster))]
 public class HeroVisual : SpriteActor
 {
     PlayerController pc;
