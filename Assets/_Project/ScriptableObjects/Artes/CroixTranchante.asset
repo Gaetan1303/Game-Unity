@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: CroixTranchante
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Croix tranchante
+  description: "Trois coups crois\xE9s autour du chevalier."
+  kind: 2
+  id: knight_croix_2
+  owner: 2
+  technical: 0
+  slot: 1
+  unlockLevel: 7
+  element: 0
+  mystic: 0
+  tpCost: 12
+  cooldown: 4
+  windup: 0.15
+  recovery: 0.35
+  damage: 12
+  knockback: 4
+  poise: 30
+  launch: 0
+  knockdown: 1
+  hits: 3
+  hitInterval: 0.15
+  range: 7
+  radius: 2
+  projectileSpeed: 14
+  blastDelay: 0.5
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: twirl_02
+  animClip: 
+  tint: {r: 0.9, g: 0.9, b: 1, a: 1}

@@ -7,12 +7,19 @@ using UnityEngine;
 /// Index : 0 neutre, 1 avant (vers la cible), 2 haut, 3 bas. Un arte peut annuler la récupération d'une attaque qui a touché.
 /// Un arte demandé trop tôt (pendant l'action en cours) est mémorisé 0,2 s et lancé dès que c'est possible.
 /// </summary>
-[RequireComponent(typeof(PlayerController), typeof(PlayerStats), typeof(Knockable), typeof(TargetSelector))]
+[RequireComponent(typeof(PlayerController), typeof(PlayerStats), typeof(Knockable))]
+[RequireComponent(typeof(TargetSelector))]
 public class ArteCaster : MonoBehaviour
 {
     public const int SlotCount = 4;
     const float BufferWindow = 0.2f;
 
+    [Header("Bibliothèque")]
+    [Tooltip("Remplit les emplacements avec le meilleur arte débloqué (ArteDatabase) : au démarrage et à chaque niveau. Les emplacements sans arte dans la bibliothèque gardent ce que vous avez assigné.")]
+    public bool autoLoadout = true;
+    public ArteOwner owner = ArteOwner.Hero;
+
+    [Header("Emplacements")]
     [Tooltip("0 = neutre (attaque normale, laisser vide), 1 = avant, 2 = haut, 3 = bas")]
     public ArteData[] standard = new ArteData[SlotCount];
     [Tooltip("0 = neutre, 1 = avant, 2 = haut, 3 = bas")]
@@ -28,6 +35,7 @@ public class ArteCaster : MonoBehaviour
     bool inRecovery;
     ArteData buffered;
     float bufferedAt;
+    int loadoutLevel = -1;
 
     public bool IsCasting { get; private set; }
     public string Message { get; private set; }
@@ -83,8 +91,18 @@ public class ArteCaster : MonoBehaviour
         return pc.CanAct || Time.time < pc.cancelUntil;                    // annulation d'une attaque qui a touché
     }
 
+    /// <summary>Rééquipe les emplacements selon le niveau actuel (no-op si la bibliothèque n'existe pas encore).</summary>
+    public void RefreshLoadout()
+    {
+        loadoutLevel = stats.level;
+        var db = ArteDatabase.Instance;
+        if (db != null) db.FillLoadout(owner, stats.level, standard, technical);
+    }
+
     void Update()
     {
+        if (autoLoadout && stats.level != loadoutLevel) RefreshLoadout();
+
         if (buffered == null) return;
         if (hp.IsDead || kn.Stunned || Time.time - bufferedAt > BufferWindow) { buffered = null; return; }
         if (CanStart()) { var a = buffered; buffered = null; Try(a); }

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: CrocInfernal
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Croc infernal
+  description: Une vague immense qui balaie tout le terrain.
+  kind: 0
+  id: hero_croc_3
+  owner: 1
+  technical: 0
+  slot: 1
+  unlockLevel: 12
+  element: 1
+  mystic: 0
+  tpCost: 14
+  cooldown: 0.9
+  windup: 0.15
+  recovery: 0.35
+  damage: 40
+  knockback: 16
+  poise: 40
+  launch: 0
+  knockdown: 0
+  hits: 1
+  hitInterval: 0.12
+  range: 11
+  radius: 1.4
+  projectileSpeed: 20
+  blastDelay: 0.5
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: slash_03
+  animClip: 
+  tint: {r: 0.9, g: 0.3, b: 1, a: 1}

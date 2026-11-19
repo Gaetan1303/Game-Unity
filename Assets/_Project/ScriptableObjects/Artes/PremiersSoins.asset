@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: PremiersSoins
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Premiers soins
+  description: Soigne un tiers des PV du groupe.
+  kind: 6
+  id: healer_soin_1
+  owner: 4
+  technical: 1
+  slot: 3
+  unlockLevel: 1
+  element: 2
+  mystic: 0
+  tpCost: 12
+  cooldown: 5
+  windup: 0.35
+  recovery: 0.5
+  damage: 20
+  knockback: 10
+  poise: 25
+  launch: 0
+  knockdown: 0
+  hits: 1
+  hitInterval: 0.12
+  range: 7
+  radius: 1
+  projectileSpeed: 14
+  blastDelay: 0.5
+  healPercent: 0.3
+  waitForImpact: 0
+  fxSprite: circle_02
+  animClip: 
+  tint: {r: 0.6, g: 1, b: 0.7, a: 1}

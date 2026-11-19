@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: TrancheLune
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Tranche-lune
+  description: "Onde tranchante lanc\xE9e au sol."
+  kind: 0
+  id: knight_tranche_1
+  owner: 2
+  technical: 0
+  slot: 1
+  unlockLevel: 1
+  element: 0
+  mystic: 0
+  tpCost: 8
+  cooldown: 3
+  windup: 0.2
+  recovery: 0.35
+  damage: 16
+  knockback: 8
+  poise: 25
+  launch: 0
+  knockdown: 0
+  hits: 1
+  hitInterval: 0.12
+  range: 6
+  radius: 0.9
+  projectileSpeed: 13
+  blastDelay: 0.5
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: slash_03
+  animClip: 
+  tint: {r: 0.85, g: 0.9, b: 1, a: 1}

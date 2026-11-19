@@ -15,6 +15,13 @@ MonoBehaviour:
   displayName: Foudre
   description: "Un \xE9clair s'abat sur la cible et la projette."
   kind: 5
+  id: hero_foudre_1
+  owner: 1
+  technical: 1
+  slot: 2
+  unlockLevel: 1
+  element: 5
+  mystic: 0
   tpCost: 16
   cooldown: 3
   windup: 0.3
@@ -31,5 +38,7 @@ MonoBehaviour:
   projectileSpeed: 14
   blastDelay: 0.45
   healPercent: 0.35
+  waitForImpact: 0
   fxSprite: spark_05
+  animClip: 
   tint: {r: 0.6, g: 0.8, b: 1, a: 1}

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: EclatArcanique
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: "\xC9clat arcanique"
+  description: "Double explosion de lumi\xE8re sur la cible."
+  kind: 1
+  id: mage_eclat_2
+  owner: 3
+  technical: 1
+  slot: 0
+  unlockLevel: 6
+  element: 2
+  mystic: 0
+  tpCost: 14
+  cooldown: 2.5
+  windup: 0.4
+  recovery: 0.4
+  damage: 24
+  knockback: 8
+  poise: 35
+  launch: 0
+  knockdown: 0
+  hits: 2
+  hitInterval: 0.25
+  range: 7
+  radius: 2.8
+  projectileSpeed: 14
+  blastDelay: 0.6
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: magic_03
+  animClip: 
+  tint: {r: 0.6, g: 0.7, b: 1, a: 1}

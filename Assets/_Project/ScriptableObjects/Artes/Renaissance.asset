@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: Renaissance
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Renaissance
+  description: Rend les trois quarts des PV de tout le groupe.
+  kind: 6
+  id: hero_soin_3
+  owner: 1
+  technical: 1
+  slot: 3
+  unlockLevel: 15
+  element: 0
+  mystic: 0
+  tpCost: 24
+  cooldown: 7
+  windup: 0.4
+  recovery: 0.55
+  damage: 20
+  knockback: 10
+  poise: 25
+  launch: 0
+  knockdown: 0
+  hits: 1
+  hitInterval: 0.12
+  range: 7
+  radius: 1
+  projectileSpeed: 14
+  blastDelay: 0.5
+  healPercent: 0.75
+  waitForImpact: 0
+  fxSprite: circle_02
+  animClip: 
+  tint: {r: 0.7, g: 1, b: 0.75, a: 1}

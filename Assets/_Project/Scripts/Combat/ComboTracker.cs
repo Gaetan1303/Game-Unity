@@ -21,7 +21,13 @@ public class ComboTracker : MonoBehaviour
     void OnEnable() { CombatUtil.HitLanded += OnHit; }
     void OnDisable() { CombatUtil.HitLanded -= OnHit; }
 
-    public void ResetBattle() { BattleMaxCombo = 0; BattleDamage = 0f; }
+    /// <summary>Nouvelle rencontre : remet à zéro le combo en cours ET les statistiques de combat.</summary>
+    public void ResetBattle()
+    {
+        BattleMaxCombo = 0; BattleDamage = 0f;
+        Hits = 0; Damage = 0f; LastHits = 0; LastDamage = 0f;
+        lastHit = -999f;
+    }
 
     void OnHit(Health target, DamageInfo d, float dealt)
     {

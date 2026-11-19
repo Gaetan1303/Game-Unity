@@ -8,7 +8,9 @@ public enum ArteDir { Neutral, Forward, Up, Down }
 /// Déplacement façon LMBS : en combat on est verrouillé sur la cible et on avance/recule le long de la LIGNE vers elle.
 /// Maj = course libre (3D). Attaque + direction = artes standard, Technique + direction = artes techniques.
 /// </summary>
-[RequireComponent(typeof(CharacterController), typeof(Health), typeof(Knockable), typeof(TargetSelector), typeof(PlayerStats))]
+// RequireComponent accepte 3 types maximum par attribut : on en met plusieurs
+[RequireComponent(typeof(CharacterController), typeof(Health), typeof(Knockable))]
+[RequireComponent(typeof(TargetSelector), typeof(PlayerStats))]
 public class PlayerController : MonoBehaviour
 {
     [Header("Mouvement")]
@@ -126,24 +128,25 @@ public class PlayerController : MonoBehaviour
     {
         if (hp.IsDead) return;
 
-        Vector2 inp = GameInput.Move();
-        FreeRun = GameInput.FreeRunHeld();
+        bool locked = BattleManager.ControlsLocked;      // écran de résultats : aucune action de jeu
+        Vector2 inp = locked ? Vector2.zero : GameInput.Move();
+        FreeRun = !locked && GameInput.FreeRunHeld();
         Transform tgt = sel.Current;
 
         // garde (une garde déclenchée juste avant un coup = garde parfaite)
-        bool wantGuard = GameInput.GuardHeld() && !kn.Stunned && !caster.IsCasting && Time.time >= lockUntil && cc.isGrounded;
+        bool wantGuard = !locked && GameInput.GuardHeld() && !kn.Stunned && !caster.IsCasting && Time.time >= lockUntil && cc.isGrounded;
         if (wantGuard && !Guarding) guardStart = Time.time;
         Guarding = wantGuard;
         hp.SetGuard(Guarding, guardStart);
 
         if (kn.Stunned) { vy = -2f; return; }   // Knockable gère le déplacement
 
-        if (GameInput.SwitchTargetPressed()) sel.Cycle();
-        if (GameInput.OverlimitPressed()) stats.TryOverlimit();
-        if (GameInput.ItemPressed()) stats.UseItem();
+        if (!locked && GameInput.SwitchTargetPressed()) sel.Cycle();
+        if (!locked && GameInput.OverlimitPressed()) stats.TryOverlimit();
+        if (!locked && GameInput.ItemPressed()) stats.UseItem();
 
         // --- actions : attaque + direction ---
-        if (!Guarding)
+        if (!Guarding && !locked)
         {
             if (GameInput.AttackPressed())
             {
@@ -153,7 +156,7 @@ public class PlayerController : MonoBehaviour
             }
             else if (GameInput.TechPressed()) caster.TryTechnical(ReadDir(inp, tgt));
         }
-        if (!Guarding && bufferedAttack > 0f && Time.time - bufferedAttack < 0.3f && CanAct && Time.time >= nextAttack && !caster.IsCasting)
+        if (!Guarding && !locked && bufferedAttack > 0f && Time.time - bufferedAttack < 0.3f && CanAct && Time.time >= nextAttack && !caster.IsCasting)
         {
             bufferedAttack = -1f;
             Attack();
@@ -183,7 +186,7 @@ public class PlayerController : MonoBehaviour
                 move = w * (FreeRun ? freeRunSpeed : moveSpeed) * mul;
                 if (w.sqrMagnitude > 0.01f) Rotate(w.normalized);
             }
-            if (GameInput.JumpPressed() && cc.isGrounded) vy = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            if (!locked && GameInput.JumpPressed() && cc.isGrounded) vy = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
         else if (Guarding) FaceTarget();
 

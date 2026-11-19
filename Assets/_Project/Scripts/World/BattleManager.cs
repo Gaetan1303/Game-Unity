@@ -15,6 +15,8 @@ public class BattleManager : MonoBehaviour
 {
     public static BattleManager Instance { get; private set; }
     public static bool InBattle => Instance != null && Instance.State == BattleState.Battle;
+    /// <summary>Écran de résultats : le héros ne bouge / n'attaque plus, seule la confirmation (Entrée / bouton Sud) est active.</summary>
+    public static bool ControlsLocked => Instance != null && Instance.State == BattleState.Results;
 
     public BattleState State { get; private set; }
     public string Banner { get; private set; }
@@ -42,7 +44,7 @@ public class BattleManager : MonoBehaviour
         var stats = FindFirstObjectByType<PlayerStats>();
         var ct = ComboTracker.Instance;
         int lvBefore = stats != null ? stats.level : 1;
-        if (stats != null) { stats.AddExp(exp); stats.AddGald(gald); }
+        if (stats != null) { exp = stats.AddExp(exp); stats.AddGald(gald); }   // exp = quantité réellement gagnée (bonus de skills inclus)
 
         var r = new BattleResult
         {

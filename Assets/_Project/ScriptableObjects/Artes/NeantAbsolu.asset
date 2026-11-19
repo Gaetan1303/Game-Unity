@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: NeantAbsolu
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: "N\xE9ant absolu"
+  description: "Mystic arte : huit \xE9clairs de n\xE9ant. (Pas encore utilisable
+    en jeu.)"
+  kind: 5
+  id: hero_mystic_1
+  owner: 1
+  technical: 0
+  slot: 0
+  unlockLevel: 10
+  element: 1
+  mystic: 1
+  tpCost: 0
+  cooldown: 0
+  windup: 0.5
+  recovery: 0.6
+  damage: 45
+  knockback: 6
+  poise: 80
+  launch: 5
+  knockdown: 0
+  hits: 8
+  hitInterval: 0.12
+  range: 7
+  radius: 4
+  projectileSpeed: 14
+  blastDelay: 0.5
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: spark_05
+  animClip: 
+  tint: {r: 0.85, g: 0.6, b: 1, a: 1}

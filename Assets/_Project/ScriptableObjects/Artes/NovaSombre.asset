@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: NovaSombre
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Nova sombre
+  description: "Triple d\xE9flagration qui finit par une mise \xE0 terre."
+  kind: 1
+  id: hero_nova_3
+  owner: 1
+  technical: 1
+  slot: 0
+  unlockLevel: 12
+  element: 1
+  mystic: 0
+  tpCost: 24
+  cooldown: 3
+  windup: 0.45
+  recovery: 0.45
+  damage: 30
+  knockback: 12
+  poise: 45
+  launch: 0
+  knockdown: 1
+  hits: 3
+  hitInterval: 0.2
+  range: 7
+  radius: 4.2
+  projectileSpeed: 14
+  blastDelay: 0.7
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: magic_03
+  animClip: 
+  tint: {r: 0.5, g: 0.2, b: 0.85, a: 1}

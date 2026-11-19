@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2a7dfae95900364c943f27d938d8587, type: 3}
+  m_Name: BouleDeFeu
+  m_EditorClassIdentifier: Game.Runtime::ArteData
+  displayName: Boule de feu
+  description: Projectile de flammes.
+  kind: 4
+  id: mage_boule_1
+  owner: 3
+  technical: 1
+  slot: 0
+  unlockLevel: 1
+  element: 3
+  mystic: 0
+  tpCost: 9
+  cooldown: 1.5
+  windup: 0.3
+  recovery: 0.3
+  damage: 16
+  knockback: 5
+  poise: 20
+  launch: 0
+  knockdown: 0
+  hits: 1
+  hitInterval: 0.12
+  range: 13
+  radius: 1
+  projectileSpeed: 10
+  blastDelay: 0.5
+  healPercent: 0.35
+  waitForImpact: 0
+  fxSprite: star_06
+  animClip: 
+  tint: {r: 1, g: 0.5, b: 0.15, a: 1}

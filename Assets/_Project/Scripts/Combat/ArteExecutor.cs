@@ -21,7 +21,15 @@ public static class ArteExecutor
 
     public static float Duration(ArteData a)
     {
-        float extra = a.kind == ArteKind.Melee ? a.hits * a.hitInterval : (a.kind == ArteKind.Strike ? a.blastDelay : 0f);
+        float extra = 0f;
+        if (a.kind == ArteKind.Melee) extra = a.hits * a.hitInterval;
+        else if (a.kind == ArteKind.AreaAtTarget && a.waitForImpact)
+            extra = a.blastDelay + (Mathf.Max(1, a.hits) - 1) * a.hitInterval;
+        else if (a.kind == ArteKind.Strike)
+        {
+            int strikes = Mathf.Max(1, a.hits);   // plusieurs éclairs successifs : hits > 1
+            extra = strikes * a.blastDelay + (strikes - 1) * a.hitInterval;
+        }
         return a.windup + extra + a.recovery;
     }
 
@@ -74,19 +82,27 @@ public static class ArteExecutor
                 pos.y = 0.05f;
                 var go = new GameObject("Photon");
                 go.transform.position = pos;
-                go.AddComponent<AreaBlast>().Run(team, a, FxName(a), dmgMul, heroCast);
+                var blast = go.AddComponent<AreaBlast>();
+                blast.Run(team, a, FxName(a), dmgMul, heroCast, onHits);
+                if (a.waitForImpact) while (blast != null && !blast.Done) yield return null;
                 break;
             }
             case ArteKind.Strike:
             {
-                Vector3 pos = target != null ? target.position : self.position + dir * 4f;
-                pos.y = 0.05f;
-                Fx.Spawn("circle_02", pos, a.radius * 2f, a.radius * 0.6f, a.tint, a.blastDelay, flat: true, order: -79);
-                yield return new WaitForSeconds(a.blastDelay);
-                Fx.Spawn(FxName(a), pos + Vector3.up * 3f, 2.4f, 2.4f, a.tint, 0.28f, stretchY: 3.2f, order: 70);
-                Fx.Spawn("star_09", pos + Vector3.up * 0.8f, a.radius, a.radius * 2.5f, Color.white, 0.3f, order: 71);
-                int n = CombatUtil.Hit(pos, a.radius, team, dmg, Vector3.zero, a.knockback, a.poise, a.launch, a.knockdown, true, fromHero: heroCast);
-                onHits?.Invoke(n);
+                int strikes = Mathf.Max(1, a.hits);
+                for (int s = 0; s < strikes; s++)
+                {
+                    // chaque éclair vise la position ACTUELLE de la cible (elle peut avoir bougé / été projetée)
+                    Vector3 pos = target != null ? target.position : self.position + dir * 4f;
+                    pos.y = 0.05f;
+                    Fx.Spawn("circle_02", pos, a.radius * 2f, a.radius * 0.6f, a.tint, a.blastDelay, flat: true, order: -79);
+                    yield return new WaitForSeconds(a.blastDelay);
+                    Fx.Spawn(FxName(a), pos + Vector3.up * 3f, 2.4f, 2.4f, a.tint, 0.28f, stretchY: 3.2f, order: 70);
+                    Fx.Spawn("star_09", pos + Vector3.up * 0.8f, a.radius, a.radius * 2.5f, Color.white, 0.3f, order: 71);
+                    int n = CombatUtil.Hit(pos, a.radius, team, dmg, Vector3.zero, a.knockback, a.poise, a.launch, a.knockdown, true, fromHero: heroCast);
+                    onHits?.Invoke(n);
+                    if (s < strikes - 1) yield return new WaitForSeconds(a.hitInterval);
+                }
                 break;
             }
             case ArteKind.Melee:

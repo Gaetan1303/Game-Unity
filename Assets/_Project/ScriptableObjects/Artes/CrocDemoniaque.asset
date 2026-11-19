@@ -15,6 +15,13 @@ MonoBehaviour:
   displayName: "Croc d\xE9moniaque"
   description: Onde de choc rasante qui traverse les ennemis.
   kind: 0
+  id: hero_croc_1
+  owner: 1
+  technical: 0
+  slot: 1
+  unlockLevel: 1
+  element: 1
+  mystic: 0
   tpCost: 8
   cooldown: 0.8
   windup: 0.15
@@ -31,5 +38,7 @@ MonoBehaviour:
   projectileSpeed: 14
   blastDelay: 0.5
   healPercent: 0.35
+  waitForImpact: 0
   fxSprite: slash_03
+  animClip: 
   tint: {r: 0.75, g: 0.2, b: 1, a: 1}

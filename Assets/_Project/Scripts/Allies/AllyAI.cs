@@ -21,7 +21,9 @@ public class AllyAI : MonoBehaviour
     public float moveSpeed = 5.5f;
     public float meleeDamage = 9f;
     public float maxTp = 60f;
-    public ArteData arte;            // Mage : arte offensif, Healer : arte de soin
+    public ArteData arte;            // Fighter / Mage : arte offensif, Healer : arte de soin
+    [Tooltip("Propriétaire dans la bibliothèque d'artes : l'arte est alors choisi automatiquement selon le niveau du héros (Any = arte assigné à la main).")]
+    public ArteOwner owner = ArteOwner.Any;
     public bool Attacking { get; private set; }
     public bool Casting { get; private set; }
 
@@ -31,6 +33,7 @@ public class AllyAI : MonoBehaviour
     Transform hero, target;
     TargetSelector heroSel;
     float vy, tp, nextAct, nextRetarget;
+    int arteLevel = -1;
     bool busy;
     Coroutine act;
     float nextHpCheck, lowCache = 1f;
@@ -50,11 +53,28 @@ public class AllyAI : MonoBehaviour
         hp.OnStaggered += _ => InterruptAct();      // touché pendant une attaque / un sort : l'action est annulée
         var pc = FindFirstObjectByType<PlayerController>();
         if (pc != null) { hero = pc.transform; heroSel = pc.GetComponent<TargetSelector>(); }
+        RefreshArte();
+    }
+
+    /// <summary>Choisit l'arte débloqué le plus puissant pour le rôle (Fighter : standard/avant, Mage : technique/neutre, Healer : technique/bas).</summary>
+    void RefreshArte()
+    {
+        if (owner == ArteOwner.Any) return;
+        var db = ArteDatabase.Instance;
+        if (db == null) return;
+        int lvl = GameManager.Instance != null ? GameManager.Instance.level : 1;
+        if (lvl == arteLevel) return;
+        arteLevel = lvl;
+        ArteData best = role == AllyRole.Fighter ? db.Best(owner, false, ArteDir.Forward, lvl)
+                      : role == AllyRole.Mage ? db.Best(owner, true, ArteDir.Neutral, lvl)
+                      : db.Best(owner, true, ArteDir.Down, lvl);
+        if (best != null) arte = best;
     }
 
     void Retarget()
     {
         nextRetarget = Time.time + 0.5f;
+        RefreshArte();
         if (heroSel != null && heroSel.Current != null) { target = heroSel.Current; return; }   // focus du héros
         float best = float.MaxValue; target = null;
         foreach (var e in EnemyAI.All)
@@ -86,7 +106,12 @@ public class AllyAI : MonoBehaviour
         {
             if (Time.time >= nextRetarget) Retarget();   // (avant : recherche dans la scène à chaque image hors combat)
 
-            if (!BattleManager.InBattle || target == null)
+            // La soigneuse soigne selon les PV du groupe, qu'il y ait un ennemi ciblé ou non
+            if (role == AllyRole.Healer && arte != null && tp >= arte.tpCost && Time.time >= nextAct && LowestHpRatio() < 0.55f)
+                act = StartCoroutine(CastArte(arte, null));
+
+            if (busy) { /* sort lancé à l'instant : on reste en place */ }
+            else if (!BattleManager.InBattle || target == null)
             {
                 if (hero != null && Flat(hero.position - transform.position).magnitude > 3.5f) move = Toward(hero.position, 2.5f);
             }
@@ -97,7 +122,8 @@ public class AllyAI : MonoBehaviour
                 {
                     case AllyRole.Fighter:
                         move = Toward(target.position, 1.6f);
-                        if (d < 2f && Time.time >= nextAct) act = StartCoroutine(Melee());
+                        if (d < 2f && Time.time >= nextAct)
+                            act = StartCoroutine(arte != null && tp >= arte.tpCost && Random.value < 0.4f ? CastArte(arte, target) : Melee());
                         break;
                     case AllyRole.Mage:
                         if (d < 4f) { Vector3 away = Flat(transform.position - target.position); away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.left; move = away * moveSpeed; transform.rotation = Quaternion.LookRotation(-away); }
@@ -107,7 +133,6 @@ public class AllyAI : MonoBehaviour
                         break;
                     case AllyRole.Healer:
                         if (hero != null && Flat(hero.position - transform.position).magnitude > 5f) move = Toward(hero.position, 4f);
-                        if (arte != null && tp >= arte.tpCost && Time.time >= nextAct && LowestHpRatio() < 0.55f) act = StartCoroutine(CastArte(arte, null));
                         break;
                 }
             }

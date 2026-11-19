@@ -41,6 +41,13 @@ public class EncounterZone : MonoBehaviour
             Vector3 d = hero.position - transform.position; d.y = 0;
             if (d.magnitude <= triggerRadius)
             {
+                if (AllDead())
+                {
+                    // aucun ennemi vivant (liste vide, ennemis détruits) : ni combat ni récompense
+                    Debug.LogWarning($"EncounterZone '{name}' : aucun ennemi vivant, rencontre ignorée.", this);
+                    cleared = true;
+                    return;
+                }
                 started = true;
                 foreach (var e in enemies) if (e != null) e.Active = true;
                 BattleManager.Instance.Begin(banner);

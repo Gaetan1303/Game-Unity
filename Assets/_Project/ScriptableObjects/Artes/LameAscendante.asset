@@ -15,6 +15,13 @@ MonoBehaviour:
   displayName: Lame ascendante
   description: "Projette l'ennemi en l'air : encha\xEEnez en l'air !"
   kind: 3
+  id: hero_lame_1
+  owner: 1
+  technical: 0
+  slot: 2
+  unlockLevel: 1
+  element: 6
+  mystic: 0
   tpCost: 6
   cooldown: 0.6
   windup: 0.12
@@ -31,5 +38,7 @@ MonoBehaviour:
   projectileSpeed: 14
   blastDelay: 0.5
   healPercent: 0.35
+  waitForImpact: 0
   fxSprite: slash_02
+  animClip: 
   tint: {r: 1, g: 0.65, b: 0.3, a: 1}

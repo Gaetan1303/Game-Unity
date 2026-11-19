@@ -15,6 +15,13 @@ MonoBehaviour:
   displayName: "Sph\xE8re d\xE9moniaque"
   description: "Orbe sombre \xE0 t\xEAte chercheuse."
   kind: 4
+  id: hero_sphere_1
+  owner: 1
+  technical: 1
+  slot: 1
+  unlockLevel: 1
+  element: 1
+  mystic: 0
   tpCost: 10
   cooldown: 1.2
   windup: 0.25
@@ -31,5 +38,7 @@ MonoBehaviour:
   projectileSpeed: 11
   blastDelay: 0.5
   healPercent: 0.35
+  waitForImpact: 0
   fxSprite: star_09
+  animClip: 
   tint: {r: 0.8, g: 0.2, b: 0.5, a: 1}

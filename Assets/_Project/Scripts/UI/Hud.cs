@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>HUD en OnGUI (aucun Canvas à configurer), résolution virtuelle 1080p.</summary>
-[RequireComponent(typeof(Health), typeof(PlayerStats), typeof(ArteCaster), typeof(TargetSelector))]
+[RequireComponent(typeof(Health), typeof(PlayerStats), typeof(ArteCaster))]
+[RequireComponent(typeof(TargetSelector))]
 public class Hud : MonoBehaviour
 {
     Health hp; PlayerStats stats; ArteCaster caster; TargetSelector sel;
@@ -144,6 +145,12 @@ public class Hud : MonoBehaviour
         if (Time.time < caster.MessageUntil) Txt(new Rect(0, H * 0.5f - 230f, W, 40), caster.Message, 32, TextAnchor.UpperCenter, new Color(0.9f, 0.8f, 1f));
         if (bm != null && Time.time < bm.BannerUntil) Txt(new Rect(0, 170, W, 90), bm.Banner, 72, TextAnchor.UpperCenter, new Color(1f, 0.9f, 0.4f));
         if (Time.time < stats.LevelUpUntil) Txt(new Rect(0, 270, W, 50), $"NIVEAU {stats.level} !", 40, TextAnchor.UpperCenter, new Color(0.6f, 1f, 0.6f));
+        if (Time.time < stats.UnlocksUntil)
+        {
+            float uy = 318f;
+            for (int i = 0; i < stats.Unlocks.Count; i++, uy += 28f)
+                Txt(new Rect(0, uy, W, 30), stats.Unlocks[i], 24, TextAnchor.UpperCenter, new Color(0.7f, 0.9f, 1f));
+        }
         var gm = GameManager.Instance;
         if (gm != null && gm.LastConquered != null && Time.time - gm.LastConqueredTime < 6f)
             Txt(new Rect(0, 340, W, 50), "MONDE CONQUIS : " + gm.LastConquered, 40, TextAnchor.UpperCenter, new Color(1f, 0.5f, 0.5f));

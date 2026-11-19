@@ -6,7 +6,7 @@ using UnityEngine;
 
 public static class GameSetupMenu
 {
-    const string ArteFolder = "Assets/_Project/ScriptableObjects/Artes";
+    const string ArteFolder = LibraryCatalog.ArteFolder;
     const string WorldDir = "Assets/_Project/ScriptableObjects/Worlds";
     const string SceneDir = "Assets/_Project/Scenes";
     const string Env = SpriteImporter.Root + "/Env/";
@@ -26,103 +26,22 @@ public static class GameSetupMenu
         AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
     }
 
-    static bool forceDefaults;
-
-    /// <summary>Crée l'arte s'il manque. Un arte existant n'est JAMAIS écrasé (vos réglages restent), sauf via « Réinitialiser les artes ».</summary>
-    static ArteData MakeArte(string file, System.Action<ArteData> fill)
-    {
-        EnsureFolder(ArteFolder);
-        string path = $"{ArteFolder}/{file}.asset";
-        var a = AssetDatabase.LoadAssetAtPath<ArteData>(path);
-        bool created = false;
-        if (a == null) { a = ScriptableObject.CreateInstance<ArteData>(); AssetDatabase.CreateAsset(a, path); created = true; }
-        if (created || forceDefaults) { fill(a); EditorUtility.SetDirty(a); }
-        return a;
-    }
-
-    [MenuItem("Jeu/Outils/Réinitialiser les artes (écrase vos réglages)")]
-    public static void ResetArtes()
-    {
-        if (!EditorUtility.DisplayDialog("Réinitialiser les artes",
-                "Remet les 7 artes de base à leurs valeurs par défaut. Vos modifications sur ces artes seront perdues.", "Réinitialiser", "Annuler")) return;
-        forceDefaults = true;
-        try { CreateArtes(); } finally { forceDefaults = false; }
-    }
-
     /// <summary>Ajoute la scène au Build Settings (en premier) : sans cela SceneManager.LoadScene échoue (rechargement après game over, portails).</summary>
     static void AddToBuildSettings(string scenePath)
     {
         var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-        if (list.Exists(s => s.path == scenePath)) return;
+        int i = list.FindIndex(s => s.path == scenePath);
+        if (i == 0 && list[0].enabled) return;                     // déjà première et activée
+        if (i >= 0) list.RemoveAt(i);                              // présente mais désactivée ou pas en tête : on la remet en tête, activée
         list.Insert(0, new EditorBuildSettingsScene(scenePath, true));
         EditorBuildSettings.scenes = list.ToArray();
+        Debug.Log($"Build Settings : « {scenePath} » est maintenant la première scène (activée)."); 
     }
 
     static ArteData Load(string f) => AssetDatabase.LoadAssetAtPath<ArteData>($"{ArteFolder}/{f}.asset");
 
-    [MenuItem("Jeu/1 - Créer les artes manquants")]
-    public static void CreateArtes()
-    {
-        // ---- Artes STANDARD (touche J + direction) ----
-        MakeArte("CrocDemoniaque", a =>
-        {
-            a.displayName = "Croc démoniaque"; a.description = "Onde de choc rasante qui traverse les ennemis.";
-            a.kind = ArteKind.GroundWave; a.fxSprite = "slash_03";
-            a.tpCost = 8; a.cooldown = 0.8f; a.windup = 0.15f; a.recovery = 0.35f;
-            a.damage = 22; a.knockback = 12; a.poise = 30; a.range = 7; a.radius = 0.8f; a.projectileSpeed = 14;
-            a.tint = new Color(0.75f, 0.2f, 1f);
-        });
-        MakeArte("LameAscendante", a =>
-        {
-            a.displayName = "Lame ascendante"; a.description = "Projette l'ennemi en l'air : enchaînez en l'air !";
-            a.kind = ArteKind.Launcher; a.fxSprite = "slash_02";
-            a.tpCost = 6; a.cooldown = 0.6f; a.windup = 0.12f; a.recovery = 0.3f;
-            a.damage = 18; a.knockback = 3; a.poise = 40; a.launch = 9; a.radius = 1.8f;
-            a.tint = new Color(1f, 0.65f, 0.3f);
-        });
-        MakeArte("TempeteDeLames", a =>
-        {
-            a.displayName = "Tempête de lames"; a.description = "Rafale de coups autour du héros, finit par une mise à terre.";
-            a.kind = ArteKind.Melee; a.fxSprite = "twirl_01";
-            a.tpCost = 12; a.cooldown = 2.5f; a.windup = 0.1f; a.recovery = 0.4f;
-            a.damage = 8; a.hits = 5; a.hitInterval = 0.12f; a.radius = 2.2f; a.knockback = 4; a.poise = 30; a.knockdown = true;
-            a.tint = new Color(0.8f, 0.85f, 1f);
-        });
-
-        // ---- Artes TECHNIQUES (touche K + direction) ----
-        MakeArte("Photon", a =>
-        {
-            a.displayName = "Photon"; a.description = "Cercle de lumière qui explose sur la cible.";
-            a.kind = ArteKind.AreaAtTarget; a.fxSprite = "magic_01";
-            a.tpCost = 14; a.cooldown = 2.5f; a.windup = 0.4f; a.recovery = 0.4f;
-            a.damage = 30; a.knockback = 10; a.poise = 40; a.radius = 3f; a.blastDelay = 0.6f;
-            a.tint = new Color(1f, 0.95f, 0.5f);
-        });
-        MakeArte("SphereDemoniaque", a =>
-        {
-            a.displayName = "Sphère démoniaque"; a.description = "Orbe sombre à tête chercheuse.";
-            a.kind = ArteKind.Projectile; a.fxSprite = "star_09";
-            a.tpCost = 10; a.cooldown = 1.2f; a.windup = 0.25f; a.recovery = 0.3f;
-            a.damage = 20; a.knockback = 6; a.poise = 35; a.range = 14; a.radius = 1.2f; a.projectileSpeed = 11;
-            a.tint = new Color(0.8f, 0.2f, 0.5f);
-        });
-        MakeArte("Foudre", a =>
-        {
-            a.displayName = "Foudre"; a.description = "Un éclair s'abat sur la cible et la projette.";
-            a.kind = ArteKind.Strike; a.fxSprite = "spark_05";
-            a.tpCost = 16; a.cooldown = 3f; a.windup = 0.3f; a.recovery = 0.35f;
-            a.damage = 34; a.knockback = 4; a.poise = 45; a.launch = 6; a.radius = 1.8f; a.blastDelay = 0.45f;
-            a.tint = new Color(0.6f, 0.8f, 1f);
-        });
-        MakeArte("SoinTenebreux", a =>
-        {
-            a.displayName = "Soin ténébreux"; a.description = "Soigne tout le groupe.";
-            a.kind = ArteKind.Heal; a.fxSprite = "circle_02";
-            a.tpCost = 14; a.cooldown = 6f; a.windup = 0.35f; a.recovery = 0.5f; a.healPercent = 0.35f;
-            a.tint = new Color(0.5f, 1f, 0.6f);
-        });
-        AssetDatabase.SaveAssets();
-    }
+    /// <summary>Crée la bibliothèque complète (artes + skills + bases) : voir LibraryCatalog. Le menu correspondant est dans LibraryCatalog.</summary>
+    public static void CreateArtes() { LibraryCatalog.CreateLibrary(false); }
 
     // ---------- helpers de scène ----------
     static GameObject Actor(string name, Vector3 pos, float height, float radius)
@@ -184,13 +103,13 @@ public static class GameSetupMenu
         ez.enemies = foes; ez.expReward = exp; ez.galdReward = gald; ez.banner = banner; ez.triggerRadius = 9f;
     }
 
-    static void Ally(string name, string sprite, AllyRole role, Vector3 pos, ArteData arte, float hp)
+    static void Ally(string name, string sprite, AllyRole role, Vector3 pos, ArteData arte, float hp, ArteOwner owner = ArteOwner.Any)
     {
         var a = Actor(name, pos, 1.25f, 0.4f);
         a.AddComponent<Health>().team = Team.Player;
         a.AddComponent<Knockable>();
         var ai = a.AddComponent<AllyAI>();
-        ai.role = role; ai.arte = arte; ai.maxHp = hp;
+        ai.role = role; ai.arte = arte; ai.maxHp = hp; ai.owner = owner;   // owner : l'arte évolue avec le niveau (bibliothèque)
         a.AddComponent<AllySprite>().spriteName = sprite;
     }
 
@@ -243,9 +162,9 @@ public static class GameSetupMenu
         player.AddComponent<Hud>();
 
         // ----- alliés IA -----
-        Ally("Chevalier", "knight", AllyRole.Fighter, new Vector3(-10, 0.05f, -2), null, 150);
-        Ally("Mage", "mage", AllyRole.Mage, new Vector3(-11, 0.05f, 2), Load("Photon"), 90);
-        Ally("Soigneuse", "healer", AllyRole.Healer, new Vector3(-12, 0.05f, 0), Load("SoinTenebreux"), 100);
+        Ally("Chevalier", "knight", AllyRole.Fighter, new Vector3(-10, 0.05f, -2), Load("TrancheLune"), 150, ArteOwner.Knight);
+        Ally("Mage", "mage", AllyRole.Mage, new Vector3(-11, 0.05f, 2), Load("BouleDeFeu"), 90, ArteOwner.Mage);
+        Ally("Soigneuse", "healer", AllyRole.Healer, new Vector3(-12, 0.05f, 0), Load("PremiersSoins"), 100, ArteOwner.Healer);
 
         // ----- rencontres : nom, sprite, x, z, pv, vitesse, dégâts, équilibre, boss, monde, démarche, repos, vol -----
         Zone("1", 4, "ENCOUNTER !", 35, 60,
