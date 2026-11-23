@@ -26,16 +26,33 @@ public static class GameSetupMenu
         AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
     }
 
-    /// <summary>Ajoute la scène au Build Settings (en premier) : sans cela SceneManager.LoadScene échoue (rechargement après game over, portails).</summary>
-    static void AddToBuildSettings(string scenePath)
+    static bool InBuildSettings(string scenePath)
+    {
+        foreach (var sc in EditorBuildSettings.scenes) if (sc.path == scenePath) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Ajoute la scène au Build Settings (sans cela SceneManager.LoadScene échoue : rechargement après game over, portails) et l'active.
+    /// first = true : en première position (c'est la scène de démarrage du jeu compilé).
+    /// </summary>
+    static void AddToBuildSettings(string scenePath, bool first)
     {
         var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-        int i = list.FindIndex(s => s.path == scenePath);
-        if (i == 0 && list[0].enabled) return;                     // déjà première et activée
-        if (i >= 0) list.RemoveAt(i);                              // présente mais désactivée ou pas en tête : on la remet en tête, activée
-        list.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+        int i = list.FindIndex(sc => sc.path == scenePath);
+        if (first)
+        {
+            if (i == 0 && list[0].enabled) return;                 // déjà première et activée
+            if (i >= 0) list.RemoveAt(i);                          // présente mais désactivée ou pas en tête : on la remet en tête
+            list.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+        }
+        else
+        {
+            if (i >= 0) { if (list[i].enabled) return; list[i].enabled = true; }
+            else list.Add(new EditorBuildSettingsScene(scenePath, true));
+        }
         EditorBuildSettings.scenes = list.ToArray();
-        Debug.Log($"Build Settings : « {scenePath} » est maintenant la première scène (activée)."); 
+        Debug.Log($"Build Settings : « {scenePath} » ajoutée et activée" + (first ? " (scène de démarrage)." : "."));
     }
 
     static ArteData Load(string f) => AssetDatabase.LoadAssetAtPath<ArteData>($"{ArteFolder}/{f}.asset");
@@ -123,13 +140,8 @@ public static class GameSetupMenu
         CreateArtes();
         EnsureFolder(WorldDir); EnsureFolder(SceneDir);
 
-        var world = AssetDatabase.LoadAssetAtPath<WorldData>(WorldDir + "/Catacombes.asset");
-        if (world == null)
-        {
-            world = ScriptableObject.CreateInstance<WorldData>();
-            world.worldName = "Les Catacombes"; world.description = "Premier monde conquis par le vilain.";
-            AssetDatabase.CreateAsset(world, WorldDir + "/Catacombes.asset");
-        }
+        var world = EnsureWorld("Catacombes", "Les Catacombes", "Premier monde conquis par le vilain.", "TestArena");
+        var hubWorld = EnsureWorld("Hub", "Le Hub", "La base du vilain : auberge, boutique et archives.", "Hub");
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -148,23 +160,13 @@ public static class GameSetupMenu
         Box("Mur X+", new Vector3(30, 3, 0), new Vector3(1, 8, 30));
         Box("Mur X-", new Vector3(-30, 3, 0), new Vector3(1, 8, 30));
 
-        // ----- héros -----
-        var player = Actor("Vilain", new Vector3(-8, 0.05f, 0), 2f, 0.45f);
-        player.AddComponent<Health>().team = Team.Player;
-        player.AddComponent<Knockable>();
-        player.AddComponent<PlayerStats>();
-        player.AddComponent<TargetSelector>();
-        player.AddComponent<PlayerController>();
-        var caster = player.AddComponent<ArteCaster>();
-        caster.standard = new ArteData[] { null, Load("CrocDemoniaque"), Load("LameAscendante"), Load("TempeteDeLames") };
-        caster.technical = new ArteData[] { Load("Photon"), Load("SphereDemoniaque"), Load("Foudre"), Load("SoinTenebreux") };
-        player.AddComponent<HeroVisual>();
-        player.AddComponent<Hud>();
+        // ----- héros + alliés IA (leurs statistiques viennent des fiches de personnage) -----
+        var player = SpawnParty(new Vector3(-8, 0.05f, 0));
 
-        // ----- alliés IA -----
-        Ally("Chevalier", "knight", AllyRole.Fighter, new Vector3(-10, 0.05f, -2), Load("TrancheLune"), 150, ArteOwner.Knight);
-        Ally("Mage", "mage", AllyRole.Mage, new Vector3(-11, 0.05f, 2), Load("BouleDeFeu"), 90, ArteOwner.Mage);
-        Ally("Soigneuse", "healer", AllyRole.Healer, new Vector3(-12, 0.05f, 0), Load("PremiersSoins"), 100, ArteOwner.Healer);
+        // ----- portail de retour vers le Hub (se déclenche en marchant dedans) -----
+        var back = Prop("Retour au Hub", "gargoyle", new Vector3(-27, 0, 0), 1.6f);
+        var trig = back.AddComponent<BoxCollider>(); trig.isTrigger = true; trig.size = new Vector3(2.5f, 3f, 4f);
+        back.AddComponent<PortalTravel>().destination = hubWorld;
 
         // ----- rencontres : nom, sprite, x, z, pv, vitesse, dégâts, équilibre, boss, monde, démarche, repos, vol -----
         Zone("1", 4, "ENCOUNTER !", 35, 60,
@@ -180,23 +182,149 @@ public static class GameSetupMenu
             Foe("Chauve-souris", "bat", 25, 3, 30, 4.0f, 5, 12, false, world, "walk_flap", "idle_hover", 1.0f),
             Foe("Chauve-souris", "bat", 25, -3, 30, 4.0f, 5, 12, false, world, "walk_flap", "idle_hover", 1.0f));
 
-        // ----- caméra -----
-        var cam = Camera.main;
-        if (cam != null)
-        {
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.04f, 0.03f, 0.07f);
-            cam.fieldOfView = 38f;
-            var cf = cam.gameObject.AddComponent<CameraFollow>();
-            cf.target = player.transform; cf.offset = new Vector3(0, 4f, -9f);
-            cf.pixelPerfect = true; cf.pixelsPerUnit = 24f; cf.baseHeight = 180f;   // 320x180 -> x6 en 1080p
-        }
+        SetupCamera(player.transform, new Color(0.04f, 0.03f, 0.07f));
 
         string path = SceneDir + "/TestArena.unity";
         EditorSceneManager.SaveScene(scene, path);
-        AddToBuildSettings(path);
+        AddToBuildSettings(path, !InBuildSettings(SceneDir + "/Hub.unity"));     // le Hub, s'il existe, reste la scène de démarrage
         AssetDatabase.SaveAssets();
         Debug.Log("Arène créée : " + path + " — clique dans Game puis Play !");
     }
+
+    // ---------- éléments communs à l'arène et au Hub ----------
+
+    /// <summary>Monde (WorldData) : créé s'il manque ; sceneName renseigné s'il est vide (un portail vers un monde sans scène échoue).</summary>
+    static WorldData EnsureWorld(string file, string worldName, string description, string sceneName)
+    {
+        EnsureFolder(WorldDir);
+        string p = WorldDir + "/" + file + ".asset";
+        var w = AssetDatabase.LoadAssetAtPath<WorldData>(p);
+        if (w == null)
+        {
+            w = ScriptableObject.CreateInstance<WorldData>();
+            w.worldName = worldName; w.description = description;
+            AssetDatabase.CreateAsset(w, p);
+        }
+        if (string.IsNullOrEmpty(w.sceneName)) w.sceneName = sceneName;
+        EditorUtility.SetDirty(w);
+        return w;
+    }
+
+    /// <summary>Le héros et ses trois alliés. Les statistiques et artes viennent des fiches (PartyManager) ; les valeurs ci-dessous ne servent que de repli.</summary>
+    static GameObject SpawnParty(Vector3 heroPos)
+    {
+        var player = Actor("Vilain", heroPos, 2f, 0.45f);
+        player.AddComponent<Health>().team = Team.Player;
+        player.AddComponent<Knockable>();
+        player.AddComponent<PlayerStats>();
+        player.AddComponent<TargetSelector>();
+        player.AddComponent<PlayerController>();
+        var caster = player.AddComponent<ArteCaster>();
+        caster.standard = new ArteData[] { null, Load("CrocDemoniaque"), Load("LameAscendante"), Load("TempeteDeLames") };
+        caster.technical = new ArteData[] { Load("Photon"), Load("SphereDemoniaque"), Load("Foudre"), Load("SoinTenebreux") };
+        player.AddComponent<HeroVisual>();
+        player.AddComponent<Hud>();
+
+        Ally("Chevalier", "knight", AllyRole.Fighter, heroPos + new Vector3(-2, 0, -2), Load("TrancheLune"), 150, ArteOwner.Knight);
+        Ally("Mage", "mage", AllyRole.Mage, heroPos + new Vector3(-3, 0, 2), Load("BouleDeFeu"), 90, ArteOwner.Mage);
+        Ally("Soigneuse", "healer", AllyRole.Healer, heroPos + new Vector3(-4, 0, 0), Load("PremiersSoins"), 100, ArteOwner.Healer);
+        return player;
+    }
+
+    static void SetupCamera(Transform target, Color background)
+    {
+        var cam = Camera.main;
+        if (cam == null) return;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = background;
+        cam.fieldOfView = 38f;
+        var cf = cam.gameObject.AddComponent<CameraFollow>();
+        cf.target = target; cf.offset = new Vector3(0, 4f, -9f);
+        cf.pixelPerfect = true; cf.pixelsPerUnit = 24f; cf.baseHeight = 180f;   // 320x180 -> x6 en 1080p
+    }
+
+    /// <summary>Décor 2D debout (sprites Env à pivot centré : on pose le bas du sprite sur le sol).</summary>
+    static GameObject Prop(string name, string sprite, Vector3 ground, float scale)
+    {
+        var sp = AssetDatabase.LoadAssetAtPath<Sprite>(Env + sprite + ".png");
+        var go = new GameObject(name);
+        float half = sp != null ? sp.bounds.extents.y * scale : 1f;
+        go.transform.position = ground + Vector3.up * half;
+        go.transform.localScale = new Vector3(scale, scale, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sp; sr.sortingOrder = 0;
+        go.AddComponent<Billboard>();
+        return go;
+    }
+
+    static GameObject Npc(string name, string folder, string sprite, Vector3 pos, HubAction action, string label)
+    {
+        var go = Actor(name, pos, 2f, 0.45f);
+        go.AddComponent<Health>().team = Team.Player;
+        go.AddComponent<Knockable>();
+        var npc = go.AddComponent<NpcSprite>(); npc.folder = folder; npc.spriteName = sprite;
+        var it = go.AddComponent<HubInteractable>(); it.action = action; it.label = label;
+        return go;
+    }
+
+    // ---------- le Hub ----------
+    [MenuItem("Jeu/3 - Créer le Hub")]
+    public static void BuildHub()
+    {
+        if (System.IO.File.Exists(SceneDir + "/Hub.unity") &&
+            !EditorUtility.DisplayDialog("Hub", "Hub.unity existe déjà. Le recréer écrase vos modifications manuelles de cette scène.", "Recréer", "Annuler"))
+            return;
+        ImportSprites();
+        CreateArtes();
+        EnsureFolder(WorldDir); EnsureFolder(SceneDir);
+        var arenaWorld = EnsureWorld("Catacombes", "Les Catacombes", "Premier monde conquis par le vilain.", "TestArena");
+        EnsureWorld("Hub", "Le Hub", "La base du vilain : auberge, boutique et archives.", "Hub");
+
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+        // ----- décor : même salle que l'arène, plus lumineuse -----
+        Tiled("Sol", "floor", new Vector3(0, 0, 0), new Vector3(90, 0, 0), new Vector2(64, 28), Vector3.one, -100);
+        Tiled("Mur", "wall", new Vector3(0, 8, 14.5f), Vector3.zero, new Vector2(64, 16), Vector3.one, -200);
+        var banner = AssetDatabase.LoadAssetAtPath<Sprite>(Env + "banner.png");
+        for (int x = -24; x <= 24; x += 8)
+        {
+            var b = new GameObject("Banniere"); b.transform.position = new Vector3(x, 5, 14.3f);
+            var sr = b.AddComponent<SpriteRenderer>(); sr.sprite = banner; sr.sortingOrder = -190;
+        }
+        Box("SolCollider", new Vector3(0, -0.5f, 0), new Vector3(80, 1, 30));
+        Box("Mur Z+", new Vector3(0, 3, 7), new Vector3(70, 8, 1));
+        Box("Mur Z-", new Vector3(0, 3, -7), new Vector3(70, 8, 1));
+        Box("Mur X+", new Vector3(30, 3, 0), new Vector3(1, 8, 30));
+        Box("Mur X-", new Vector3(-30, 3, 0), new Vector3(1, 8, 30));
+
+        // ----- décors posés -----
+        Prop("Tonneau", "barrel", new Vector3(-21, 0, 5), 1.2f);
+        Prop("Tonneau", "barrel", new Vector3(-19.5f, 0, 4.2f), 1.0f);
+        Prop("Tonneau", "barrel", new Vector3(4, 0, 5.5f), 1.1f);
+        Prop("Tonneau", "barrel", new Vector3(16, 0, 5), 1.2f);
+
+        // ----- le groupe -----
+        var player = SpawnParty(new Vector3(-4, 0.05f, -3));
+
+        // ----- PNJ : nom, dossier de sprites, sprite, position, action, étiquette -----
+        Npc("Aubergiste", "Allies", "healer-2", new Vector3(-14, 0.05f, 3.5f), HubAction.Inn, "Auberge");
+        Npc("Marchand", "Enemies", "imp", new Vector3(-2, 0.05f, 3.5f), HubAction.Shop, "Boutique");
+        Npc("Archiviste", "Enemies", "ghost", new Vector3(10, 0.05f, 3.5f), HubAction.Party, "Archives");
+
+        // ----- portail vers les Catacombes (interaction : Entrée) -----
+        var portal = Prop("Portail des Catacombes", "gargoyle", new Vector3(24, 0, 0), 1.6f);
+        var pi = portal.AddComponent<HubInteractable>();
+        pi.action = HubAction.Portal; pi.label = "Portail des Catacombes"; pi.destination = arenaWorld; pi.radius = 3.2f; pi.labelHeight = 4.2f;
+
+        new GameObject("HubController").AddComponent<HubController>();
+        SetupCamera(player.transform, new Color(0.10f, 0.12f, 0.22f));
+
+        string path = SceneDir + "/Hub.unity";
+        EditorSceneManager.SaveScene(scene, path);
+        AddToBuildSettings(path, true);                               // scène de démarrage du jeu
+        AssetDatabase.SaveAssets();
+        Debug.Log("Hub créé : " + path + " — Play, parle aux PNJ (Entrée), Échap pour le menu, portail à droite vers les Catacombes.");
+    }
 }
+
 #endif

@@ -60,6 +60,22 @@ public class Health : MonoBehaviour
 
     void Update() { if (Time.time - lastHit > CombatTuning.PoiseRegenDelay) Poise = maxPoise; }
 
+    /// <summary>
+    /// Change les PV max en cours de jeu (équipement, niveau). Une hausse rend la différence en PV ;
+    /// une baisse plafonne les PV actuels. Un personnage mort le reste.
+    /// </summary>
+    public void SetMaxHp(float max)
+    {
+        float old = maxHp;
+        maxHp = Mathf.Max(1f, max);
+        if (!IsDead)
+        {
+            if (maxHp > old) Current = Mathf.Min(maxHp, Current + (maxHp - old));
+            else Current = Mathf.Min(Current, maxHp);
+        }
+        OnChanged?.Invoke(Current, maxHp);
+    }
+
     public void SetGuard(bool on, float startTime)
     {
         Guarding = on;

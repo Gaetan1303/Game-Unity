@@ -34,5 +34,16 @@ public static class GameInput
     public static bool OverlimitPressed() => Key(k => k.lKey.wasPressedThisFrame) || Pad(g => g.rightTrigger.wasPressedThisFrame);
     public static bool ItemPressed() => Key(k => k.hKey.wasPressedThisFrame) || Pad(g => g.buttonNorth.wasPressedThisFrame);
     // Confirmer : Entrée ou bouton Sud de la manette. Pas la touche J (c'est l'attaque : on fermait l'écran de résultats en martelant).
+    // ----- menus (le temps est arrêté : on lit les touches par appui, jamais par état maintenu)
+    public static bool PausePressed() => Key(k => k.escapeKey.wasPressedThisFrame) || Pad(g => g.startButton.wasPressedThisFrame);
+    public static bool MenuBackPressed() => Key(k => k.escapeKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame) || Pad(g => g.buttonEast.wasPressedThisFrame);
+    public static bool MenuUp() => Key(k => k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame) || Pad(g => g.dpad.up.wasPressedThisFrame);       // W = Z sur AZERTY
+    public static bool MenuDown() => Key(k => k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame) || Pad(g => g.dpad.down.wasPressedThisFrame);
+    public static bool MenuLeft() => Key(k => k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame) || Pad(g => g.dpad.left.wasPressedThisFrame);    // A = Q sur AZERTY
+    public static bool MenuRight() => Key(k => k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) || Pad(g => g.dpad.right.wasPressedThisFrame);
+    public static bool MenuTabPrev() => Key(k => k.qKey.wasPressedThisFrame || k.pageUpKey.wasPressedThisFrame) || Pad(g => g.leftShoulder.wasPressedThisFrame);
+    public static bool MenuTabNext() => Key(k => k.eKey.wasPressedThisFrame || k.pageDownKey.wasPressedThisFrame) || Pad(g => g.rightShoulder.wasPressedThisFrame);
+    // Parler / interagir dans le Hub : Entrée, E ou bouton Sud
+    public static bool InteractPressed() => Key(k => k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame) || Pad(g => g.buttonSouth.wasPressedThisFrame);
     public static bool ConfirmPressed() => Key(k => k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) || Pad(g => g.buttonSouth.wasPressedThisFrame);
 }

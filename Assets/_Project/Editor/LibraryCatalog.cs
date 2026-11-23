@@ -16,6 +16,8 @@ public static class LibraryCatalog
 {
     public const string ArteFolder = "Assets/_Project/ScriptableObjects/Artes";
     public const string SkillFolder = "Assets/_Project/ScriptableObjects/Skills";
+    public const string CharacterFolder = "Assets/_Project/ScriptableObjects/Characters";
+    public const string ItemFolder = "Assets/_Project/ScriptableObjects/Items";
     const string ResourcesFolder = "Assets/_Project/Resources";
 
     // ------------------------------------------------------------------ définitions
@@ -30,8 +32,22 @@ public static class LibraryCatalog
 
     sealed class SkillDef
     {
-        public string file, id, name, description; public int level;
+        public string file, id, name, description, requires;
+        public ArteOwner owner; public int level, cost;
         public SkillModifier[] mods;
+    }
+
+    sealed class ItemDef
+    {
+        public string file, id, name, description;
+        public ItemType type; public int price, level; public ArteOwner[] owners;
+        public StatBlock stats; public SkillModifier[] bonuses; public float heal;
+    }
+
+    sealed class CharDef
+    {
+        public string file, id, name, title, bio, portrait, weapon, armor, accessory;
+        public ArteOwner owner; public StatBlock baseStats, growth;
     }
 
     static ArteDef A(string file, string id, ArteOwner owner, bool technical, ArteDir slot, int level,
@@ -41,9 +57,29 @@ public static class LibraryCatalog
                              element = element, mystic = mystic, fill = fill };
     }
 
-    static SkillDef S(string file, string id, string name, int level, string desc, params SkillModifier[] mods)
+    static SkillDef S(string file, string id, string name, ArteOwner owner, int level, int cost, string requires,
+                      string desc, params SkillModifier[] mods)
     {
-        return new SkillDef { file = file, id = id, name = name, level = level, description = desc, mods = mods };
+        return new SkillDef { file = file, id = id, name = name, owner = owner, level = level, cost = cost, requires = requires,
+                              description = desc, mods = mods };
+    }
+
+    static StatBlock St(float hp = 0f, float tp = 0f, float atk = 0f, float def = 0f, float spd = 0f) { return new StatBlock(hp, tp, atk, def, spd); }
+
+    static ArteOwner[] Own(params ArteOwner[] o) { return o; }
+
+    static ItemDef I(string file, string id, string name, ItemType type, int price, int level, ArteOwner[] owners,
+                     StatBlock stats, string desc, params SkillModifier[] bonuses)
+    {
+        return new ItemDef { file = file, id = id, name = name, type = type, price = price, level = level, owners = owners,
+                             stats = stats, description = desc, bonuses = bonuses };
+    }
+
+    static CharDef Ch(string file, string id, ArteOwner owner, string name, string title, string bio, string portrait,
+                      StatBlock baseStats, StatBlock growth, string weapon, string armor)
+    {
+        return new CharDef { file = file, id = id, owner = owner, name = name, title = title, bio = bio, portrait = portrait,
+                             baseStats = baseStats, growth = growth, weapon = weapon, armor = armor };
     }
 
     static SkillModifier M(SkillStat stat, float value) { return new SkillModifier { stat = stat, value = value }; }
@@ -328,22 +364,105 @@ public static class LibraryCatalog
 
     static List<SkillDef> SkillDefs()
     {
+        const ArteOwner H = ArteOwner.Hero, K = ArteOwner.Knight, Mg = ArteOwner.Mage, He = ArteOwner.Healer;
         return new List<SkillDef>
         {
-            S("GriffesAffutees1", "skill_griffes_1", "Griffes affûtées", 2, "Dégâts +8 %.", M(SkillStat.AttackPower, 0.08f)),
-            S("PeauDeDemon", "skill_peau_1", "Peau de démon", 3, "+30 PV max.", M(SkillStat.MaxHp, 30f)),
-            S("EspritVif", "skill_esprit_1", "Esprit vif", 4, "+12 TP max.", M(SkillStat.MaxTp, 12f)),
-            S("SouffleInfernal", "skill_souffle_1", "Souffle infernal", 5, "Régénération des TP +0,5/s.", M(SkillStat.TpRegen, 0.5f)),
-            S("PasDOmbre", "skill_ombre_1", "Pas d'ombre", 6, "Vitesse de déplacement +6 %.", M(SkillStat.MoveSpeed, 0.06f)),
-            S("SoifDeSang", "skill_sang_1", "Soif de sang", 7, "La jauge Overlimit se remplit 25 % plus vite.", M(SkillStat.OverlimitGain, 0.25f)),
-            S("MemoireMaudite", "skill_memoire_1", "Mémoire maudite", 8, "Expérience gagnée +15 %.", M(SkillStat.ExpGain, 0.15f)),
-            S("GriffesAffutees2", "skill_griffes_2", "Griffes affûtées II", 10, "Dégâts +10 %.", M(SkillStat.AttackPower, 0.10f)),
-            S("CoeurNoir", "skill_peau_2", "Cœur noir", 11, "+60 PV max.", M(SkillStat.MaxHp, 60f)),
-            S("AmeInsatiable", "skill_esprit_2", "Âme insatiable", 12, "+25 TP max et régénération +0,3/s.", M(SkillStat.MaxTp, 25f), M(SkillStat.TpRegen, 0.3f)),
-            S("Frenesie", "skill_frenesie", "Frénésie", 13, "L'Overlimit dure 3 secondes de plus.", M(SkillStat.OverlimitDuration, 3f)),
-            S("PasDuChasseur", "skill_chasseur", "Pas du chasseur", 14, "Vitesse de déplacement +8 %.", M(SkillStat.MoveSpeed, 0.08f)),
-            S("Tyran", "skill_tyran", "Tyran", 15, "Dégâts +12 %.", M(SkillStat.AttackPower, 0.12f)),
-            S("AuraDuVilain", "skill_aura", "Aura du vilain", 16, "Expérience +25 % et Overlimit +25 %.", M(SkillStat.ExpGain, 0.25f), M(SkillStat.OverlimitGain, 0.25f)),
+            // ----- Héros : 5 branches (dégâts, vie, énergie, mobilité, progression). Tout prendre est impossible : il faut choisir.
+            S("GriffesAffutees1", "skill_griffes_1", "Griffes affûtées", H, 2, 1, null, "Dégâts +8 %.", M(SkillStat.AttackPower, 0.08f)),
+            S("GriffesAffutees2", "skill_griffes_2", "Griffes affûtées II", H, 10, 2, "skill_griffes_1", "Dégâts +10 %.", M(SkillStat.AttackPower, 0.10f)),
+            S("Tyran", "skill_tyran", "Tyran", H, 15, 3, "skill_griffes_2", "Dégâts +12 %.", M(SkillStat.AttackPower, 0.12f)),
+            S("PeauDeDemon", "skill_peau_1", "Peau de démon", H, 3, 1, null, "+30 PV max.", M(SkillStat.MaxHp, 30f)),
+            S("PeauDObsidienne", "skill_def_1", "Peau d'obsidienne", H, 9, 2, "skill_peau_1", "Défense +8.", M(SkillStat.Defense, 8f)),
+            S("CoeurNoir", "skill_peau_2", "Cœur noir", H, 11, 2, "skill_peau_1", "+60 PV max.", M(SkillStat.MaxHp, 60f)),
+            S("EspritVif", "skill_esprit_1", "Esprit vif", H, 4, 1, null, "+12 TP max.", M(SkillStat.MaxTp, 12f)),
+            S("AmeInsatiable", "skill_esprit_2", "Âme insatiable", H, 12, 2, "skill_esprit_1", "+25 TP max et régénération +0,3/s.", M(SkillStat.MaxTp, 25f), M(SkillStat.TpRegen, 0.3f)),
+            S("SouffleInfernal", "skill_souffle_1", "Souffle infernal", H, 5, 1, null, "Régénération des TP +0,5/s.", M(SkillStat.TpRegen, 0.5f)),
+            S("PasDOmbre", "skill_ombre_1", "Pas d'ombre", H, 6, 1, null, "Vitesse de déplacement +6 %.", M(SkillStat.MoveSpeed, 0.06f)),
+            S("PasDuChasseur", "skill_chasseur", "Pas du chasseur", H, 14, 2, "skill_ombre_1", "Vitesse de déplacement +8 %.", M(SkillStat.MoveSpeed, 0.08f)),
+            S("SoifDeSang", "skill_sang_1", "Soif de sang", H, 7, 1, null, "La jauge Overlimit se remplit 25 % plus vite.", M(SkillStat.OverlimitGain, 0.25f)),
+            S("Frenesie", "skill_frenesie", "Frénésie", H, 13, 2, "skill_sang_1", "L'Overlimit dure 3 secondes de plus.", M(SkillStat.OverlimitDuration, 3f)),
+            S("MemoireMaudite", "skill_memoire_1", "Mémoire maudite", H, 8, 1, null, "Expérience gagnée +15 %.", M(SkillStat.ExpGain, 0.15f)),
+            S("AuraDuVilain", "skill_aura", "Aura du vilain", H, 16, 3, "skill_memoire_1", "Expérience +25 % et Overlimit +25 %.", M(SkillStat.ExpGain, 0.25f), M(SkillStat.OverlimitGain, 0.25f)),
+
+            // ----- Chevalier
+            S("BouclierFidele", "skill_k_garde", "Bouclier fidèle", K, 2, 1, null, "Défense +6.", M(SkillStat.Defense, 6f)),
+            S("VigueurDuChevalier", "skill_k_vigueur", "Vigueur du chevalier", K, 5, 1, null, "+40 PV max.", M(SkillStat.MaxHp, 40f)),
+            S("FrappeLoyale", "skill_k_lame", "Frappe loyale", K, 8, 2, null, "Dégâts +10 %.", M(SkillStat.AttackPower, 0.10f)),
+            S("Rempart", "skill_k_rempart", "Rempart", K, 12, 2, "skill_k_garde", "Défense +12.", M(SkillStat.Defense, 12f)),
+
+            // ----- Mage
+            S("Sagesse", "skill_m_sagesse", "Sagesse", Mg, 2, 1, null, "+20 TP max.", M(SkillStat.MaxTp, 20f)),
+            S("PuissanceArcanique", "skill_m_puissance", "Puissance arcanique", Mg, 5, 1, null, "Dégâts +10 %.", M(SkillStat.AttackPower, 0.10f)),
+            S("RobeRunique", "skill_m_robe", "Robe runique", Mg, 8, 2, "skill_m_sagesse", "+30 TP max et défense +4.", M(SkillStat.MaxTp, 30f), M(SkillStat.Defense, 4f)),
+            S("MaitreDesArcanes", "skill_m_maitre", "Maître des arcanes", Mg, 12, 2, "skill_m_puissance", "Dégâts +15 %.", M(SkillStat.AttackPower, 0.15f)),
+
+            // ----- Soigneuse
+            S("Benediction", "skill_h_benediction", "Bénédiction", He, 2, 1, null, "+30 PV max.", M(SkillStat.MaxHp, 30f)),
+            S("EspritPaisible", "skill_h_paix", "Esprit paisible", He, 5, 1, null, "+20 TP max.", M(SkillStat.MaxTp, 20f)),
+            S("PasLeger", "skill_h_pas", "Pas léger", He, 8, 2, null, "Vitesse de déplacement +8 %.", M(SkillStat.MoveSpeed, 0.08f)),
+            S("GraceDivine", "skill_h_grace", "Grâce divine", He, 12, 2, "skill_h_benediction", "+50 PV max et défense +5.", M(SkillStat.MaxHp, 50f), M(SkillStat.Defense, 5f)),
+        };
+    }
+
+    static List<ItemDef> ItemDefs()
+    {
+        const ArteOwner H = ArteOwner.Hero, K = ArteOwner.Knight, Mg = ArteOwner.Mage, He = ArteOwner.Healer;
+        const ItemType W = ItemType.Weapon, A = ItemType.Armor, X = ItemType.Accessory;
+        var all = new ArteOwner[0];
+        return new List<ItemDef>
+        {
+            // ----- Armes (une famille par personnage, 3 paliers : départ, niveau 5, niveau 12)
+            I("LameRouillee", "w_hero_1", "Lame rouillée", W, 0, 1, Own(H), St(atk: 4), "Une vieille lame héritée de ta vie précédente."),
+            I("LameDuVilain", "w_hero_2", "Lame du vilain", W, 300, 5, Own(H), St(atk: 12), "Forgée pour semer la terreur."),
+            I("LameDObsidienne", "w_hero_3", "Lame d'obsidienne", W, 900, 12, Own(H), St(atk: 24, spd: 2), "Tranchante comme une mauvaise réputation."),
+            I("EpeeDEcuyer", "w_knight_1", "Épée d'écuyer", W, 0, 1, Own(K), St(atk: 5), "Une lame simple mais bien équilibrée."),
+            I("EpeeDeChevalier", "w_knight_2", "Épée de chevalier", W, 400, 5, Own(K), St(atk: 16), "L'épée d'un vrai chevalier."),
+            I("EpeeRoyale", "w_knight_3", "Épée royale", W, 1100, 12, Own(K), St(atk: 28, def: 3), "Elle porte les armes d'un royaume oublié."),
+            I("BatonDeBois", "w_mage_1", "Bâton de bois", W, 0, 1, Own(Mg), St(atk: 5, tp: 5), "Un bâton de marche qui fait aussi office de catalyseur."),
+            I("BatonRunique", "w_mage_2", "Bâton runique", W, 400, 5, Own(Mg), St(atk: 16, tp: 10), "Des runes courent le long du bois."),
+            I("SceptreArcanique", "w_mage_3", "Sceptre arcanique", W, 1100, 12, Own(Mg), St(atk: 28, tp: 20), "Il vibre de magie à l'état pur."),
+            I("BaguetteDeBois", "w_healer_1", "Baguette de bois", W, 0, 1, Own(He), St(atk: 4, tp: 5), "Simple, mais elle suffit pour un premier soin."),
+            I("BaguetteBenie", "w_healer_2", "Baguette bénie", W, 350, 5, Own(He), St(atk: 12, tp: 10), "Bénie par un prêtre de passage."),
+            I("SceptreDeVie", "w_healer_3", "Sceptre de vie", W, 1000, 12, Own(He), St(atk: 22, tp: 20, hp: 20), "On dit qu'il a déjà ramené quelqu'un."),
+
+            // ----- Armures
+            I("TuniqueDeCuir", "a_tunic", "Tunique de cuir", A, 80, 1, all, St(def: 4, hp: 10), "Mieux que rien."),
+            I("CotteDeMailles", "a_mail", "Cotte de mailles", A, 350, 4, Own(H, K), St(def: 9, hp: 20), "Lourde, mais solide."),
+            I("PlastronDeFer", "a_plate", "Plastron de fer", A, 800, 10, Own(H, K), St(def: 15, hp: 35, spd: -3), "Protection maximale, mobilité réduite."),
+            I("RobeEnchantee", "a_robe_1", "Robe enchantée", A, 300, 3, Own(Mg, He), St(def: 5, tp: 15), "Le tissu est traversé de fils d'énergie."),
+            I("RobeDeLumiere", "a_robe_2", "Robe de lumière", A, 900, 10, Own(Mg, He), St(def: 9, tp: 30), "Elle brille doucement dans le noir."),
+
+            // ----- Accessoires (un seul emplacement)
+            I("AnneauDeForce", "x_ring", "Anneau de force", X, 250, 1, all, St(atk: 6), "Un anneau qui serre les poings."),
+            I("PendentifDeVie", "x_pendant", "Pendentif de vie", X, 250, 1, all, St(hp: 40), "Il bat comme un second cœur."),
+            I("BottesDeVent", "x_boots", "Bottes de vent", X, 300, 1, all, St(spd: 8), "On se sent plus léger."),
+            I("AmuletteDeSagesse", "x_amulet", "Amulette de sagesse", X, 300, 1, all, St(tp: 20), "Elle murmure de bons conseils."),
+            I("EcharpeDuVoyageur", "x_scarf", "Écharpe du voyageur", X, 500, 3, all, St(), "Les voyages forment la jeunesse.", M(SkillStat.ExpGain, 0.10f)),
+            I("CapeDuVilain", "x_cape", "Cape du vilain", X, 700, 6, Own(H), St(atk: 8, def: 4), "Indispensable pour une bonne entrée en scène."),
+
+            // ----- Consommable
+            new ItemDef { file = "PommeGel", id = "potion", name = "Pomme gel", type = ItemType.Consumable, price = 50, level = 1,
+                          owners = all, stats = new StatBlock(), bonuses = new SkillModifier[0], heal = 0.4f,
+                          description = "Une pomme étrangement gélatineuse. Rend 40 % des PV." },
+        };
+    }
+
+    static List<CharDef> CharDefs()
+    {
+        return new List<CharDef>
+        {
+            Ch("Vilain", "hero", ArteOwner.Hero, "Vilain", "Seigneur déchu",
+               "Réincarné dans un autre monde, le vilain compte bien y reprendre le trône qu'on lui a refusé.",
+               "Hero/idle_0", St(200, 100, 100, 10, 100), St(25, 6, 8, 2, 0), "w_hero_1", "a_tunic"),
+            Ch("Chevalier", "knight", ArteOwner.Knight, "Chevalier", "Garde loyal",
+               "Ancien chevalier d'un royaume voisin, il suit le vilain par dette d'honneur... et un peu par curiosité.",
+               "Allies/knight", St(150, 60, 90, 20, 100), St(20, 3, 7, 3, 0), "w_knight_1", "a_tunic"),
+            Ch("Mage", "mage", ArteOwner.Mage, "Mage", "Apprenti arcaniste",
+               "Brillant mais distrait, il a rejoint le groupe pour étudier la magie de ce monde.",
+               "Allies/mage", St(90, 80, 110, 5, 100), St(12, 5, 9, 1, 0), "w_mage_1", "a_tunic"),
+            Ch("Soigneuse", "healer", ArteOwner.Healer, "Soigneuse", "Prêtresse errante",
+               "Elle soigne tout le monde, même ceux qui ne le méritent pas. Surtout le vilain.",
+               "Allies/healer", St(100, 90, 80, 8, 100), St(14, 6, 5, 1.5f, 0), "w_healer_1", "a_tunic"),
         };
     }
 
@@ -365,23 +484,23 @@ public static class LibraryCatalog
         return a;
     }
 
-    [MenuItem("Jeu/1 - Créer la bibliothèque (artes + skills)")]
+    [MenuItem("Jeu/1 - Créer la bibliothèque (artes, skills, objets, personnages)")]
     public static void CreateLibraryMenu() { CreateLibrary(false); }
 
     [MenuItem("Jeu/Outils/Réinitialiser la bibliothèque (écrase vos réglages)")]
     public static void ResetLibraryMenu()
     {
         if (!EditorUtility.DisplayDialog("Réinitialiser la bibliothèque",
-                "Remet TOUS les artes et skills du catalogue à leurs valeurs par défaut. Vos modifications sur ces assets seront perdues " +
-                "(les artes que vous avez créés vous-même, hors catalogue, ne sont pas touchés).", "Réinitialiser", "Annuler")) return;
+                "Remet TOUS les artes, skills, objets et personnages du catalogue à leurs valeurs par défaut. Vos modifications sur ces assets seront perdues " +
+                "(les assets que vous avez créés vous-même, hors catalogue, ne sont pas touchés).", "Réinitialiser", "Annuler")) return;
         CreateLibrary(true);
     }
 
-    /// <summary>Crée les assets manquants, resynchronise les métadonnées, reconstruit les deux bases et valide le tout.</summary>
+    /// <summary>Crée les assets manquants, resynchronise les métadonnées, reconstruit les bases et valide le tout.</summary>
     public static void CreateLibrary(bool forceDefaults)
     {
-        EnsureFolder(ArteFolder); EnsureFolder(SkillFolder); EnsureFolder(ResourcesFolder);
-        int createdArtes = 0, createdSkills = 0;
+        EnsureFolder(ArteFolder); EnsureFolder(SkillFolder); EnsureFolder(CharacterFolder); EnsureFolder(ItemFolder); EnsureFolder(ResourcesFolder);
+        int createdArtes = 0, createdSkills = 0, createdItems = 0, createdChars = 0;
 
         foreach (var def in ArteDefs())
         {
@@ -399,19 +518,52 @@ public static class LibraryCatalog
         {
             bool created;
             var s = LoadOrCreate<SkillData>($"{SkillFolder}/{def.file}.asset", out created);
-            if (created || forceDefaults)
+            // structure (id, propriétaire, prérequis) : toujours resynchronisée ; réglages : seulement à la création,
+            // en réinitialisation, ou si le coût n'a jamais été renseigné (assets créés avant l'apprentissage au choix)
+            bool fill = created || forceDefaults || s.cost <= 0;
+            if (fill)
             {
-                s.displayName = def.name; s.description = def.description; s.unlockLevel = def.level;
+                s.displayName = def.name; s.description = def.description; s.unlockLevel = def.level; s.cost = def.cost;
                 s.modifiers = (SkillModifier[])def.mods.Clone();
             }
-            s.id = def.id;
+            s.id = def.id; s.owner = def.owner; s.requires = def.requires;
             EditorUtility.SetDirty(s);
             if (created) createdSkills++;
+        }
+
+        foreach (var def in ItemDefs())
+        {
+            bool created;
+            var it = LoadOrCreate<ItemData>($"{ItemFolder}/{def.file}.asset", out created);
+            if (created || forceDefaults)
+            {
+                it.displayName = def.name; it.description = def.description; it.type = def.type; it.price = def.price;
+                it.requiredLevel = def.level; it.allowedOwners = (ArteOwner[])def.owners.Clone(); it.stats = def.stats;
+                it.bonuses = def.bonuses != null ? (SkillModifier[])def.bonuses.Clone() : new SkillModifier[0]; it.healPercent = def.heal;
+            }
+            it.id = def.id;
+            EditorUtility.SetDirty(it);
+            if (created) createdItems++;
+        }
+
+        foreach (var def in CharDefs())
+        {
+            bool created;
+            var c = LoadOrCreate<CharacterData>($"{CharacterFolder}/{def.file}.asset", out created);
+            if (created || forceDefaults)
+            {
+                c.displayName = def.name; c.title = def.title; c.bio = def.bio; c.portrait = def.portrait;
+                c.baseStats = def.baseStats; c.growth = def.growth; c.startLevel = 1; c.startsInParty = true;
+                c.startWeapon = def.weapon; c.startArmor = def.armor; c.startAccessory = "";
+            }
+            c.id = def.id; c.owner = def.owner;
+            EditorUtility.SetDirty(c);
+            if (created) createdChars++;
         }
         AssetDatabase.SaveAssets();
 
         RebuildDatabases();
-        Debug.Log($"Bibliothèque : {createdArtes} arte(s) et {createdSkills} skill(s) créés" + (forceDefaults ? " (valeurs par défaut rétablies)." : "."));
+        Debug.Log($"Bibliothèque : {createdArtes} arte(s), {createdSkills} skill(s), {createdItems} objet(s), {createdChars} personnage(s) créés" + (forceDefaults ? " (valeurs par défaut rétablies)." : "."));
         ValidateAll(false);
     }
 
@@ -424,31 +576,50 @@ public static class LibraryCatalog
         return string.CompareOrdinal(x.name, y.name);
     }
 
-    /// <summary>Les bases contiennent TOUS les assets des dossiers (y compris vos artes/skills créés à la main).</summary>
+    static List<T> LoadAll<T>(string folder) where T : ScriptableObject
+    {
+        var list = new List<T>();
+        foreach (var guid in AssetDatabase.FindAssets("t:" + typeof(T).Name, new[] { folder }))
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guid));
+            if (a != null) list.Add(a);
+        }
+        return list;
+    }
+
+    /// <summary>Les bases contiennent TOUS les assets des dossiers (y compris vos artes, skills, objets et personnages créés à la main).</summary>
     static void RebuildDatabases()
     {
-        var artes = new List<ArteData>();
-        foreach (var guid in AssetDatabase.FindAssets("t:ArteData", new[] { ArteFolder }))
-        {
-            var a = AssetDatabase.LoadAssetAtPath<ArteData>(AssetDatabase.GUIDToAssetPath(guid));
-            if (a != null) artes.Add(a);
-        }
-        artes.Sort(CompareArtes);
         bool created;
+
+        var artes = LoadAll<ArteData>(ArteFolder);
+        artes.Sort(CompareArtes);
         var adb = LoadOrCreate<ArteDatabase>($"{ResourcesFolder}/{ArteDatabase.ResourceName}.asset", out created);
         adb.artes = artes.ToArray();
         EditorUtility.SetDirty(adb);
 
-        var skills = new List<SkillData>();
-        foreach (var guid in AssetDatabase.FindAssets("t:SkillData", new[] { SkillFolder }))
+        var skills = LoadAll<SkillData>(SkillFolder);
+        skills.Sort((x, y) =>
         {
-            var s = AssetDatabase.LoadAssetAtPath<SkillData>(AssetDatabase.GUIDToAssetPath(guid));
-            if (s != null) skills.Add(s);
-        }
-        skills.Sort((x, y) => { int c = x.unlockLevel.CompareTo(y.unlockLevel); return c != 0 ? c : string.CompareOrdinal(x.name, y.name); });
+            int c = x.owner.CompareTo(y.owner); if (c != 0) return c;
+            c = x.unlockLevel.CompareTo(y.unlockLevel); return c != 0 ? c : string.CompareOrdinal(x.name, y.name);
+        });
         var sdb = LoadOrCreate<SkillDatabase>($"{ResourcesFolder}/{SkillDatabase.ResourceName}.asset", out created);
         sdb.skills = skills.ToArray();
         EditorUtility.SetDirty(sdb);
+
+        var items = LoadAll<ItemData>(ItemFolder);
+        items.Sort((x, y) => { int c = x.type.CompareTo(y.type); return c != 0 ? c : string.CompareOrdinal(x.name, y.name); });
+        var idb = LoadOrCreate<ItemDatabase>($"{ResourcesFolder}/{ItemDatabase.ResourceName}.asset", out created);
+        idb.items = items.ToArray();
+        EditorUtility.SetDirty(idb);
+
+        var chars = LoadAll<CharacterData>(CharacterFolder);
+        chars.Sort((x, y) => x.owner.CompareTo(y.owner));          // le héros d'abord
+        var cdb = LoadOrCreate<CharacterDatabase>($"{ResourcesFolder}/{CharacterDatabase.ResourceName}.asset", out created);
+        cdb.characters = chars.ToArray();
+        EditorUtility.SetDirty(cdb);
+
         AssetDatabase.SaveAssets();
     }
 
@@ -475,6 +646,14 @@ public static class LibraryCatalog
         var sdb = AssetDatabase.LoadAssetAtPath<SkillDatabase>($"{ResourcesFolder}/{SkillDatabase.ResourceName}.asset");
         if (sdb == null) problems.Add("SkillDatabase introuvable : lancez Jeu > 1 - Créer la bibliothèque.");
         else sdb.Validate(problems);
+
+        var idb = AssetDatabase.LoadAssetAtPath<ItemDatabase>($"{ResourcesFolder}/{ItemDatabase.ResourceName}.asset");
+        if (idb == null) problems.Add("ItemDatabase introuvable : lancez Jeu > 1 - Créer la bibliothèque.");
+        else idb.Validate(problems);
+
+        var cdb = AssetDatabase.LoadAssetAtPath<CharacterDatabase>($"{ResourcesFolder}/{CharacterDatabase.ResourceName}.asset");
+        if (cdb == null) problems.Add("CharacterDatabase introuvable : lancez Jeu > 1 - Créer la bibliothèque.");
+        else cdb.Validate(problems, idb);
 
         // mondes / portails : la destination doit exister dans le Build Settings
         foreach (var guid in AssetDatabase.FindAssets("t:WorldData"))
@@ -511,7 +690,7 @@ public static class LibraryCatalog
             sb.AppendLine($"{a.owner,-7} | {(a.technical ? "K" : "J")}+{a.slot,-7} | Nv{a.unlockLevel,2} | {a.displayName,-22} | {a.kind,-12} | TP {a.tpCost,4:0.#} | {(a.kind == ArteKind.Heal ? $"soin {a.healPercent:P0}" : $"{a.damage:0.#} x{hits}")}{(a.mystic ? "  [mystic]" : "")}");
         }
         sb.AppendLine("\nSKILLS PASSIFS");
-        foreach (var s in sdb.skills) if (s != null) sb.AppendLine($"Nv{s.unlockLevel,2} | {s.displayName,-22} | {s.description}");
+        foreach (var s in sdb.skills) if (s != null) sb.AppendLine($"{s.owner,-7} | Nv{s.unlockLevel,2} | {s.EffectiveCost} pt | {s.displayName,-22} | {s.description}{(string.IsNullOrEmpty(s.requires) ? "" : "  [requiert " + s.requires + "]")}");
         Debug.Log(sb.ToString());
     }
 }

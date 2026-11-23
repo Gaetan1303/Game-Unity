@@ -13,9 +13,6 @@ public class AllyAI : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetRegistry() { All.Clear(); }
 
-    void OnEnable() { All.Add(this); }
-    void OnDisable() { All.Remove(this); }
-
     public AllyRole role = AllyRole.Fighter;
     public float maxHp = 120f;
     public float moveSpeed = 5.5f;
@@ -34,6 +31,9 @@ public class AllyAI : MonoBehaviour
     TargetSelector heroSel;
     float vy, tp, nextAct, nextRetarget;
     int arteLevel = -1;
+    float baseMoveSpeed, baseMeleeDamage, attackMul = 1f;
+    int seenVersion = -1;
+    PartyModel subscribedTo;
     bool busy;
     Coroutine act;
     float nextHpCheck, lowCache = 1f;
@@ -43,11 +43,53 @@ public class AllyAI : MonoBehaviour
         cc = GetComponent<CharacterController>();
         hp = GetComponent<Health>();
         kn = GetComponent<Knockable>();
+        baseMoveSpeed = moveSpeed; baseMeleeDamage = meleeDamage;
+    }
+
+    void OnEnable()
+    {
+        All.Add(this);
+        var pm = PartyManager.Instance;
+        if (pm != null) { pm.Model.LevelUp += OnLevelUp; subscribedTo = pm.Model; }
+    }
+
+    void OnDisable()
+    {
+        All.Remove(this);
+        if (subscribedTo != null) { subscribedTo.LevelUp -= OnLevelUp; subscribedTo = null; }
+    }
+
+    /// <summary>Statistiques de la fiche du personnage (niveau, équipement, compétences). Sans fiche (owner = Any) : valeurs de l'inspecteur.</summary>
+    void ApplyStats(bool initial)
+    {
+        var pm = PartyManager.Instance;
+        if (pm == null || owner == ArteOwner.Any) return;
+        var s = pm.Model.StateByOwner(owner);
+        if (s == null) return;
+        var cs = pm.Model.Compute(s);
+        seenVersion = pm.Model.Version;
+        attackMul = cs.AttackMul;
+        moveSpeed = baseMoveSpeed * cs.SpeedMul;
+        meleeDamage = baseMeleeDamage * attackMul;
+        maxHp = cs.maxHp; maxTp = cs.maxTp;
+        hp.damageMultiplier = cs.DamageTakenMul;
+        if (!initial) { hp.SetMaxHp(maxHp); tp = Mathf.Min(tp, maxTp); }
+    }
+
+    void OnLevelUp(CharacterState s, int newLevel)
+    {
+        var pm = PartyManager.Instance;
+        if (pm == null || pm.Model.StateByOwner(owner) != s) return;
+        ApplyStats(false);
+        hp.Heal(hp.maxHp);
+        tp = maxTp;
     }
 
     void Start()
     {
-        hp.team = Team.Player; hp.maxPoise = 30f; hp.Init(maxHp);
+        hp.team = Team.Player; hp.maxPoise = 30f;
+        ApplyStats(true);
+        hp.Init(maxHp);
         tp = maxTp;
         hp.OnDied += () => Destroy(gameObject, 1.2f);
         hp.OnStaggered += _ => InterruptAct();      // touché pendant une attaque / un sort : l'action est annulée
@@ -62,7 +104,9 @@ public class AllyAI : MonoBehaviour
         if (owner == ArteOwner.Any) return;
         var db = ArteDatabase.Instance;
         if (db == null) return;
-        int lvl = GameManager.Instance != null ? GameManager.Instance.level : 1;
+        var pm = PartyManager.Instance;
+        var st = pm != null ? pm.Model.StateByOwner(owner) : null;
+        int lvl = st != null ? st.level : 1;     // niveau du personnage lui-même
         if (lvl == arteLevel) return;
         arteLevel = lvl;
         ArteData best = role == AllyRole.Fighter ? db.Best(owner, false, ArteDir.Forward, lvl)
@@ -98,6 +142,8 @@ public class AllyAI : MonoBehaviour
     void Update()
     {
         if (hp.IsDead) return;
+        var party = PartyManager.Instance;
+        if (party != null && party.Model.Version != seenVersion) ApplyStats(false);   // équipement / compétences changés dans le menu
         if (kn.Stunned) { vy = -2f; return; }
         tp = Mathf.Min(maxTp, tp + 2f * Time.deltaTime);
 
@@ -178,7 +224,7 @@ public class AllyAI : MonoBehaviour
         busy = true; Attacking = true;
         Casting = true;
         tp -= a.tpCost;
-        yield return ArteExecutor.Run(a, Team.Player, transform, t, 0.8f, null, null);
+        yield return ArteExecutor.Run(a, Team.Player, transform, t, 0.8f * attackMul, null, null);
         Casting = false;
         nextAct = Time.time + a.cooldown + (role == AllyRole.Healer ? 4f : 1.2f);
         Attacking = false; busy = false;

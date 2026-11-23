@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Singleton persistant : progression, mondes conquis, arrêt sur image (hit-stop).</summary>
+/// <summary>Singleton persistant : mondes conquis, pause, arrêt sur image (hit-stop). La progression du groupe est dans PartyManager.</summary>
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    // progression conservée entre les rechargements de scène
-    public int level = 1, exp = 0, gald = 0, items = 3;
-
     public string LastConquered { get; private set; }
     public float LastConqueredTime { get; private set; }
+
+    /// <summary>Vrai tant qu'un menu (pause, boutique, auberge) est ouvert : le temps du jeu est arrêté.</summary>
+    public bool Paused { get; private set; }
+
     readonly HashSet<string> conquered = new HashSet<string>();
     float hitStopUntil;
 
@@ -22,13 +23,24 @@ public class GameManager : MonoBehaviour
         go.AddComponent<GameManager>();
         go.AddComponent<ComboTracker>();
         go.AddComponent<BattleManager>();
+        go.AddComponent<PartyManager>();     // après GameManager : il lui transmet les mondes conquis
+        go.AddComponent<GameMenu>();
+        go.AddComponent<HubUI>();
         DontDestroyOnLoad(go);
     }
 
     void Awake() { Instance = this; Time.timeScale = 1f; }
 
+    public void SetPaused(bool paused)
+    {
+        Paused = paused;
+        hitStopUntil = 0f;
+        Time.timeScale = paused ? 0f : 1f;
+    }
+
     public void HitStop(float seconds)
     {
+        if (Paused) return;
         float until = Time.unscaledTime + seconds;
         if (until <= hitStopUntil) return;
         hitStopUntil = until;
@@ -37,7 +49,7 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
-        if (hitStopUntil > 0f && Time.unscaledTime >= hitStopUntil) { hitStopUntil = 0f; Time.timeScale = 1f; }
+        if (!Paused && hitStopUntil > 0f && Time.unscaledTime >= hitStopUntil) { hitStopUntil = 0f; Time.timeScale = 1f; }
     }
 
     public void Conquer(WorldData w)
@@ -47,4 +59,12 @@ public class GameManager : MonoBehaviour
     }
 
     public bool IsConquered(WorldData w) => w != null && conquered.Contains(w.worldName);
+
+    public void LoadConquered(IList<string> names)
+    {
+        conquered.Clear();
+        if (names != null) foreach (var n in names) conquered.Add(n);
+    }
+
+    public List<string> ConqueredList() { return new List<string>(conquered); }
 }

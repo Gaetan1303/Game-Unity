@@ -106,7 +106,8 @@ public class Hud : MonoBehaviour
         {
             if (a == null) continue;
             var ah = a.GetComponent<Health>(); if (ah == null) continue;
-            Txt(new Rect(30, ay - 4, 200, 22), a.name, 16);
+            var pst = PartyManager.Instance != null ? PartyManager.Instance.Model.StateByOwner(a.owner) : null;
+            Txt(new Rect(30, ay - 4, 200, 22), pst != null ? a.name + "  Nv." + pst.level : a.name, 16);
             Bar(new Rect(160, ay + 2, 250, 12), ah.Current / ah.maxHp, ah.IsDead ? Color.gray : new Color(0.3f, 0.9f, 0.5f));
             ay -= 28f;
         }

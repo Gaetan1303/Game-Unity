@@ -16,7 +16,7 @@ public class BattleManager : MonoBehaviour
     public static BattleManager Instance { get; private set; }
     public static bool InBattle => Instance != null && Instance.State == BattleState.Battle;
     /// <summary>Écran de résultats : le héros ne bouge / n'attaque plus, seule la confirmation (Entrée / bouton Sud) est active.</summary>
-    public static bool ControlsLocked => Instance != null && Instance.State == BattleState.Results;
+    public static bool ControlsLocked { get { return (Instance != null && Instance.State == BattleState.Results) || GameMenu.IsOpen || HubUI.IsOpen || Time.frameCount <= UiKit.LastCloseFrame; } }
 
     public BattleState State { get; private set; }
     public string Banner { get; private set; }
@@ -43,15 +43,21 @@ public class BattleManager : MonoBehaviour
     {
         var stats = FindFirstObjectByType<PlayerStats>();
         var ct = ComboTracker.Instance;
-        int lvBefore = stats != null ? stats.level : 1;
-        if (stats != null) { exp = stats.AddExp(exp); stats.AddGald(gald); }   // exp = quantité réellement gagnée (bonus de skills inclus)
+        var party = PartyManager.Instance != null ? PartyManager.Instance.Model : null;
+        int levels = 0;
+        if (party != null)
+        {
+            // tout le groupe reçoit l'expérience ; 'exp' devient la quantité réellement reçue par le héros (bonus inclus)
+            exp = party.AwardExp(exp, stats != null ? stats.characterId : "hero", out levels);
+            party.Earn(gald);
+        }
 
         var r = new BattleResult
         {
             exp = exp, gald = gald, time = Time.time - battleStart,
             maxCombo = ct != null ? ct.BattleMaxCombo : 0,
             damage = ct != null ? ct.BattleDamage : 0f,
-            levelsGained = stats != null ? stats.level - lvBefore : 0
+            levelsGained = levels
         };
         float score = r.maxCombo * 3f + Mathf.Max(0f, 60f - r.time);
         r.grade = score > 90f ? "S" : score > 65f ? "A" : score > 40f ? "B" : "C";
