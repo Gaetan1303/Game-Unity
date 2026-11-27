@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b81b9d29ff89ac440b743521d0d0324a, type: 3}
+  m_Name: Catacombes
+  m_EditorClassIdentifier: Game.Runtime::DungeonConfig
+  displayName: Les Catacombes
+  seed: 0
+  minRooms: 7
+  maxRooms: 10
+  loopChance: 0.2
+  treasureRooms: 2
+  restRooms: 1
+  templates:
+  - {fileID: 11400000, guid: 6e788767e7a1e2b4aa8c645f5ae101a9, type: 2}
+  - {fileID: 11400000, guid: 1a4f4302d6087ff41b795e87e73a99bc, type: 2}
+  - {fileID: 11400000, guid: 61a7938e450dced4aa75f64c7c87eaf8, type: 2}
+  - {fileID: 11400000, guid: c23ab3aa584fb1542a9eb4607e230b7b, type: 2}
+  - {fileID: 11400000, guid: d225f16fd0e9ac745a05cfe9784235ae, type: 2}
+  - {fileID: 11400000, guid: b8452d1500051684e9eda6e8e78e1358, type: 2}
+  - {fileID: 11400000, guid: 562b3fbc9bba5594c86c67ba666adcca, type: 2}
+  - {fileID: 11400000, guid: 25e4fee3e5cb23d4c9215095e6b99212, type: 2}
+  - {fileID: 11400000, guid: 188d5ae836b5d3340bcf5c736942074a, type: 2}
+  - {fileID: 11400000, guid: 9bf1fc3c92d65634d954ab71d5996fc0, type: 2}
+  - {fileID: 11400000, guid: 0d1ef1502f12b4748834841efe699181, type: 2}
+  - {fileID: 11400000, guid: 13f47957a3617b941bb9207e510fc58a, type: 2}
+  - {fileID: 11400000, guid: 1ff0d22815b0dcd46a2291e7a4550c5a, type: 2}
+  - {fileID: 11400000, guid: 675c304f77bbe104ba07b1045d4ce37d, type: 2}
+  enemyPool:
+  - {fileID: 11400000, guid: 59db2f9c2e6c63b4d84587130b5068f8, type: 2}
+  - {fileID: 11400000, guid: f3034e84b1694834c88d17b4ef34222c, type: 2}
+  - {fileID: 11400000, guid: 4914cb37957f9c748bfffbdc34ba1b74, type: 2}
+  - {fileID: 11400000, guid: 30b210878d4639f47a6fbd5aa3df3ef5, type: 2}
+  - {fileID: 11400000, guid: 0a64324d47c274248b3846d0f64d0d22, type: 2}
+  - {fileID: 11400000, guid: 139d3165315bbf44c82aac57f56c320f, type: 2}
+  - {fileID: 11400000, guid: 76ca37fb70d700b4e8d8ccf107651581, type: 2}
+  - {fileID: 11400000, guid: 178181ec2c5ed8845a0791acd496f4d3, type: 2}
+  - {fileID: 11400000, guid: db3b24ec12ab4ba45aadf8bb81d7a344, type: 2}
+  boss: {fileID: 11400000, guid: 6d7ae90ccf319344fa5152a812ade64d, type: 2}
+  minEnemies: 2
+  maxEnemies: 3
+  depthPerTier: 2
+  depthPerExtraEnemy: 3
+  baseDifficulty: 1
+  difficultyPerDepth: 0.06
+  keyItemId: key_boss

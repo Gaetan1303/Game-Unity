@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_ombre_1
   displayName: Pas d'ombre
   description: "Vitesse de d\xE9placement +6 %."
+  owner: 1
   unlockLevel: 6
+  cost: 1
+  requires: 
   modifiers:
   - stat: 1
     value: 0.06

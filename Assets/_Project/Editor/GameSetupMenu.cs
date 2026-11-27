@@ -194,7 +194,7 @@ public static class GameSetupMenu
     // ---------- éléments communs à l'arène et au Hub ----------
 
     /// <summary>Monde (WorldData) : créé s'il manque ; sceneName renseigné s'il est vide (un portail vers un monde sans scène échoue).</summary>
-    static WorldData EnsureWorld(string file, string worldName, string description, string sceneName)
+    static WorldData EnsureWorld(string file, string worldName, string description, string sceneName, bool forceScene = false)
     {
         EnsureFolder(WorldDir);
         string p = WorldDir + "/" + file + ".asset";
@@ -205,7 +205,7 @@ public static class GameSetupMenu
             w.worldName = worldName; w.description = description;
             AssetDatabase.CreateAsset(w, p);
         }
-        if (string.IsNullOrEmpty(w.sceneName)) w.sceneName = sceneName;
+        if (forceScene || string.IsNullOrEmpty(w.sceneName)) w.sceneName = sceneName;
         EditorUtility.SetDirty(w);
         return w;
     }
@@ -277,7 +277,8 @@ public static class GameSetupMenu
         ImportSprites();
         CreateArtes();
         EnsureFolder(WorldDir); EnsureFolder(SceneDir);
-        var arenaWorld = EnsureWorld("Catacombes", "Les Catacombes", "Premier monde conquis par le vilain.", "TestArena");
+        var catacombes = EnsureWorld("Catacombes", "Les Catacombes", "Premier monde conquis par le vilain.", "Dungeon", true);
+        var arenaWorld = EnsureWorld("Arene", "L'Arène", "Salle d'entraînement.", "TestArena");
         EnsureWorld("Hub", "Le Hub", "La base du vilain : auberge, boutique et archives.", "Hub");
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -311,10 +312,13 @@ public static class GameSetupMenu
         Npc("Marchand", "Enemies", "imp", new Vector3(-2, 0.05f, 3.5f), HubAction.Shop, "Boutique");
         Npc("Archiviste", "Enemies", "ghost", new Vector3(10, 0.05f, 3.5f), HubAction.Party, "Archives");
 
-        // ----- portail vers les Catacombes (interaction : Entrée) -----
-        var portal = Prop("Portail des Catacombes", "gargoyle", new Vector3(24, 0, 0), 1.6f);
+        // ----- portails (interaction : Entrée) : le donjon généré, et l'arène d'entraînement -----
+        var portal = Prop("Portail des Catacombes", "gargoyle", new Vector3(24, 0, 3.5f), 1.6f);
         var pi = portal.AddComponent<HubInteractable>();
-        pi.action = HubAction.Portal; pi.label = "Portail des Catacombes"; pi.destination = arenaWorld; pi.radius = 3.2f; pi.labelHeight = 4.2f;
+        pi.action = HubAction.Portal; pi.label = "Catacombes (donjon)"; pi.destination = catacombes; pi.radius = 2.6f; pi.labelHeight = 4.2f;
+        var portal2 = Prop("Portail de l'Arène", "gargoyle", new Vector3(24, 0, -3.5f), 1.6f);
+        var pi2 = portal2.AddComponent<HubInteractable>();
+        pi2.action = HubAction.Portal; pi2.label = "Arène d'entraînement"; pi2.destination = arenaWorld; pi2.radius = 2.6f; pi2.labelHeight = 4.2f;
 
         new GameObject("HubController").AddComponent<HubController>();
         SetupCamera(player.transform, new Color(0.10f, 0.12f, 0.22f));
@@ -324,6 +328,39 @@ public static class GameSetupMenu
         AddToBuildSettings(path, true);                               // scène de démarrage du jeu
         AssetDatabase.SaveAssets();
         Debug.Log("Hub créé : " + path + " — Play, parle aux PNJ (Entrée), Échap pour le menu, portail à droite vers les Catacombes.");
+    }
+
+    // ---------- le donjon ----------
+    [MenuItem("Jeu/4 - Créer le donjon (ennemis, salles, scène)")]
+    public static void BuildDungeon()
+    {
+        if (System.IO.File.Exists(SceneDir + "/Dungeon.unity") &&
+            !EditorUtility.DisplayDialog("Donjon", "Dungeon.unity existe déjà. La recréer écrase vos modifications manuelles de cette scène (les salles et ennemis, eux, ne sont jamais écrasés).", "Recréer", "Annuler"))
+            return;
+        ImportSprites();
+        CreateArtes();                                   // inclut la clé du gardien (ItemDatabase)
+        var cfg = DungeonCatalog.CreateAssets(false);
+        EnsureFolder(WorldDir); EnsureFolder(SceneDir);
+        var catacombes = EnsureWorld("Catacombes", "Les Catacombes", "Premier monde conquis par le vilain.", "Dungeon", true);
+        catacombes.dungeon = cfg;
+        EditorUtility.SetDirty(catacombes);
+        var hub = EnsureWorld("Hub", "Le Hub", "La base du vilain : auberge, boutique et archives.", "Hub");
+
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        var player = SpawnParty(new Vector3(-8, 0.05f, 0));      // le contrôleur le replace dans chaque salle
+
+        var go = new GameObject("DungeonController");
+        var dc = go.AddComponent<DungeonController>();
+        dc.defaultConfig = cfg; dc.defaultWorld = catacombes; dc.hubWorld = hub;
+        go.AddComponent<DungeonHud>();
+        new GameObject("HubController").AddComponent<HubController>();      // invites d'interaction (coffre, fontaine, sortie)
+        SetupCamera(player.transform, new Color(0.03f, 0.03f, 0.06f));
+
+        string path = SceneDir + "/Dungeon.unity";
+        EditorSceneManager.SaveScene(scene, path);
+        AddToBuildSettings(path, !InBuildSettings(SceneDir + "/Hub.unity"));
+        AssetDatabase.SaveAssets();
+        Debug.Log("Donjon créé : " + path + " — Play ici, ou passez par le Hub (portail « Catacombes »). Jeu > Outils > Aperçu de 5 donjons pour voir des plans.");
     }
 }
 

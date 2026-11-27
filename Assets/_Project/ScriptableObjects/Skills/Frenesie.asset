@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_frenesie
   displayName: "Fr\xE9n\xE9sie"
   description: L'Overlimit dure 3 secondes de plus.
+  owner: 1
   unlockLevel: 13
+  cost: 2
+  requires: skill_sang_1
   modifiers:
   - stat: 7
     value: 3

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de4c46fd7a6f2434e9c7a21eaf7c288e, type: 3}
+  m_Name: Mage
+  m_EditorClassIdentifier: Game.Runtime::CharacterData
+  id: mage
+  owner: 3
+  displayName: Mage
+  title: Apprenti arcaniste
+  bio: "Brillant mais distrait, il a rejoint le groupe pour \xE9tudier la magie de
+    ce monde."
+  portrait: Allies/mage
+  startLevel: 1
+  baseStats:
+    hp: 90
+    tp: 80
+    atk: 110
+    def: 5
+    spd: 100
+  growth:
+    hp: 12
+    tp: 5
+    atk: 9
+    def: 1
+    spd: 0
+  startsInParty: 1
+  startWeapon: w_mage_1
+  startArmor: a_tunic
+  startAccessory: 

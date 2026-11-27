@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_tyran
   displayName: Tyran
   description: "D\xE9g\xE2ts +12 %."
+  owner: 1
   unlockLevel: 15
+  cost: 3
+  requires: skill_griffes_2
   modifiers:
   - stat: 0
     value: 0.12

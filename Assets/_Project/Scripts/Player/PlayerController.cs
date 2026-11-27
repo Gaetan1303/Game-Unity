@@ -5,8 +5,29 @@ using UnityEngine.SceneManagement;
 public enum ArteDir { Neutral, Forward, Up, Down }
 
 /// <summary>
-/// Déplacement façon LMBS : en combat on est verrouillé sur la cible et on avance/recule le long de la LIGNE vers elle.
-/// Maj = course libre (3D). Attaque + direction = artes standard, Technique + direction = artes techniques.
+/// Déplacement en combat. Free (défaut) : toutes les directions, comme hors combat, en gardant la cible en face (façon Zestiria / Berseria).
+/// Linear : LMBS classique, on avance/recule sur la ligne héros-cible ; Maj = course libre.
+/// </summary>
+public enum BattleMovement { Free, Linear }
+
+/// <summary>
+/// Direction d'arte retenue quand on appuie sur une touche d'attaque. En déplacement libre, haut/bas/avant servent AUSSI à marcher :
+/// une direction n'est donc prise pour un arte que si le stick vient d'être poussé (impulsion), pas s'il est simplement maintenu.
+/// </summary>
+public static class ArteIntent
+{
+    public const float FlickWindow = 0.25f;
+
+    public static ArteDir Resolve(ArteDir held, float secondsSinceChange, BattleMovement mode)
+    {
+        if (mode == BattleMovement.Linear || held == ArteDir.Neutral) return held;
+        return secondsSinceChange <= FlickWindow ? held : ArteDir.Neutral;
+    }
+}
+
+/// <summary>
+/// Déplacement en combat : libre par défaut (toutes directions, cible gardée en face) ou linéaire façon LMBS (touche F pour basculer).
+/// Attaque + direction = artes standard, Technique + direction = artes techniques.
 /// </summary>
 // RequireComponent accepte 3 types maximum par attribut : on en met plusieurs
 [RequireComponent(typeof(CharacterController), typeof(Health), typeof(Knockable))]
@@ -40,6 +61,13 @@ public class PlayerController : MonoBehaviour
 
     public float cancelUntil { get; private set; }
     public bool FreeRun { get; private set; }
+
+    [Tooltip("Free : toutes directions en combat (défaut). Linear : LMBS classique. La touche F bascule ; le choix est mémorisé.")]
+    public BattleMovement battleMovement = BattleMovement.Free;
+    public string ModeMessage { get; private set; }
+    public float ModeMessageUntil { get; private set; }
+    ArteDir heldDir;
+    float heldDirSince;
     public bool Guarding { get; private set; }
     public bool CanAct => !kn.Stunned && Time.time >= lockUntil;
     public bool Locked => Time.time < lockUntil || kn.Stunned;
@@ -53,6 +81,7 @@ public class PlayerController : MonoBehaviour
         sel = GetComponent<TargetSelector>();
         stats = GetComponent<PlayerStats>();
         caster = GetComponent<ArteCaster>();
+        battleMovement = (BattleMovement)PlayerPrefs.GetInt("battleMovement", (int)battleMovement);
         if (sel == null || stats == null || caster == null)
         {
             Debug.LogError($"PlayerController : TargetSelector, PlayerStats et ArteCaster sont requis sur '{name}'.", this);
@@ -81,6 +110,8 @@ public class PlayerController : MonoBehaviour
     {
         yield return new WaitForSecondsRealtime(2f);
         Time.timeScale = 1f;
+        var dungeon = DungeonController.Instance;
+        if (dungeon != null && dungeon.HandlePlayerDeath()) yield break;      // mort dans un donjon : retour au Hub
         var scene = SceneManager.GetActiveScene();
         if (scene.buildIndex < 0)
         {
@@ -133,6 +164,10 @@ public class PlayerController : MonoBehaviour
         FreeRun = !locked && GameInput.FreeRunHeld();
         Transform tgt = sel.Current;
 
+        // direction poussée : depuis quand (une impulsion = arte directionnel en déplacement libre)
+        ArteDir cat = ReadDir(inp, tgt);
+        if (cat != heldDir) { heldDir = cat; heldDirSince = Time.time; }
+
         // garde (une garde déclenchée juste avant un coup = garde parfaite)
         bool wantGuard = !locked && GameInput.GuardHeld() && !kn.Stunned && !caster.IsCasting && Time.time >= lockUntil && cc.isGrounded;
         if (wantGuard && !Guarding) guardStart = Time.time;
@@ -142,6 +177,7 @@ public class PlayerController : MonoBehaviour
         if (kn.Stunned) { vy = -2f; return; }   // Knockable gère le déplacement
 
         if (!locked && GameInput.SwitchTargetPressed()) sel.Cycle();
+        if (!locked && GameInput.BattleModePressed()) ToggleBattleMovement();
         if (!locked && GameInput.OverlimitPressed()) stats.TryOverlimit();
         if (!locked && GameInput.ItemPressed()) stats.UseItem();
 
@@ -150,11 +186,11 @@ public class PlayerController : MonoBehaviour
         {
             if (GameInput.AttackPressed())
             {
-                ArteDir d = ReadDir(inp, tgt);
+                ArteDir d = ArteIntent.Resolve(cat, Time.time - heldDirSince, battleMovement);
                 if (d == ArteDir.Neutral) bufferedAttack = Time.time;
                 else caster.TryStandard(d);
             }
-            else if (GameInput.TechPressed()) caster.TryTechnical(ReadDir(inp, tgt));
+            else if (GameInput.TechPressed()) caster.TryTechnical(ArteIntent.Resolve(cat, Time.time - heldDirSince, battleMovement));
         }
         if (!Guarding && !locked && bufferedAttack > 0f && Time.time - bufferedAttack < 0.3f && CanAct && Time.time >= nextAttack && !caster.IsCasting)
         {
@@ -167,7 +203,7 @@ public class PlayerController : MonoBehaviour
         float mul = stats.SpeedMultiplier;
         if (CanAct && !Guarding && !caster.IsCasting)
         {
-            if (tgt != null && !FreeRun)
+            if (tgt != null && !FreeRun && battleMovement == BattleMovement.Linear)
             {
                 // LMBS : la ligne est l'axe héros -> cible
                 Vector3 L = tgt.position - transform.position; L.y = 0;
@@ -182,9 +218,15 @@ public class PlayerController : MonoBehaviour
             }
             else
             {
-                Vector3 w = new Vector3(inp.x, 0f, inp.y);
+                // déplacement libre : toutes les directions (écran), avec la cible gardée en face pendant un combat
+                Vector3 w = Vector3.ClampMagnitude(new Vector3(inp.x, 0f, inp.y), 1f);
                 move = w * (FreeRun ? freeRunSpeed : moveSpeed) * mul;
-                if (w.sqrMagnitude > 0.01f) Rotate(w.normalized);
+                if (tgt != null && battleMovement == BattleMovement.Free)
+                {
+                    Vector3 toTarget = tgt.position - transform.position; toTarget.y = 0f;
+                    if (toTarget.sqrMagnitude > 0.01f) Rotate(toTarget.normalized);
+                }
+                else if (w.sqrMagnitude > 0.01f) Rotate(w.normalized);
             }
             if (!locked && GameInput.JumpPressed() && cc.isGrounded) vy = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
@@ -194,6 +236,16 @@ public class PlayerController : MonoBehaviour
         vy += gravity * Time.deltaTime;
         move.y = vy;
         cc.Move(move * Time.deltaTime);
+    }
+
+    void ToggleBattleMovement()
+    {
+        battleMovement = battleMovement == BattleMovement.Free ? BattleMovement.Linear : BattleMovement.Free;
+        PlayerPrefs.SetInt("battleMovement", (int)battleMovement);
+        ModeMessage = battleMovement == BattleMovement.Free
+            ? "Déplacement libre : toutes les directions"
+            : "Déplacement linéaire : ligne vers la cible (Maj = course libre)";
+        ModeMessageUntil = Time.unscaledTime + 2.5f;
     }
 
     void Attack()

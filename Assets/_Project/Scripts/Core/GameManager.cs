@@ -7,6 +7,9 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; }
 
     public string LastConquered { get; private set; }
+
+    /// <summary>Dernier monde choisi par un portail (la scène Dungeon s'en sert pour savoir quel donjon générer).</summary>
+    public WorldData CurrentWorld { get; set; }
     public float LastConqueredTime { get; private set; }
 
     /// <summary>Vrai tant qu'un menu (pause, boutique, auberge) est ouvert : le temps du jeu est arrêté.</summary>

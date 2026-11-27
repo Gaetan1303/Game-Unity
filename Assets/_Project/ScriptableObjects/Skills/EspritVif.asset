@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_esprit_1
   displayName: Esprit vif
   description: +12 TP max.
+  owner: 1
   unlockLevel: 4
+  cost: 1
+  requires: 
   modifiers:
   - stat: 3
     value: 12

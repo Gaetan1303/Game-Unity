@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_peau_2
   displayName: "C\u0153ur noir"
   description: +60 PV max.
+  owner: 1
   unlockLevel: 11
+  cost: 2
+  requires: skill_peau_1
   modifiers:
   - stat: 2
     value: 60

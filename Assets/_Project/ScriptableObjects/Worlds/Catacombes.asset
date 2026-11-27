@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorldData
   worldName: Les Catacombes
   description: Premier monde conquis par le vilain.
-  sceneName: 
+  sceneName: Dungeon
   recommendedLevel: 1
+  dungeon: {fileID: 11400000, guid: ac3419a5f7d86d942b73a43ce87cd910, type: 2}

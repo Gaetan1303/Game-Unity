@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80c1f1b6310be404ebf3dca1e96fb950, type: 3}
+  m_Name: BaguetteBenie
+  m_EditorClassIdentifier: Game.Runtime::ItemData
+  id: w_healer_2
+  displayName: "Baguette b\xE9nie"
+  description: "B\xE9nie par un pr\xEAtre de passage."
+  type: 0
+  price: 350
+  requiredLevel: 5
+  allowedOwners: 04000000
+  stats:
+    hp: 0
+    tp: 10
+    atk: 12
+    def: 0
+    spd: 0
+  bonuses: []
+  healPercent: 0

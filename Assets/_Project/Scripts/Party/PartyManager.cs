@@ -94,7 +94,7 @@ public class PartyManager : MonoBehaviour
         if (c == null) return null;
         if (c.owner == ArteOwner.Hero)
         {
-            var ps = FindFirstObjectByType<PlayerStats>();
+            var ps = FindAnyObjectByType<PlayerStats>();
             return ps != null ? ps.GetComponent<Health>() : null;
         }
         foreach (var a in AllyAI.All)
@@ -110,7 +110,7 @@ public class PartyManager : MonoBehaviour
             var h = FindHealth(m.id);
             if (h != null && !h.IsDead) h.Heal(h.maxHp);
         }
-        var ps = FindFirstObjectByType<PlayerStats>();
+        var ps = FindAnyObjectByType<PlayerStats>();
         if (ps != null) ps.RestoreTp();
     }
 }

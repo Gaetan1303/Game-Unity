@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_aura
   displayName: Aura du vilain
   description: "Exp\xE9rience +25 % et Overlimit +25 %."
+  owner: 1
   unlockLevel: 16
+  cost: 3
+  requires: skill_memoire_1
   modifiers:
   - stat: 5
     value: 0.25

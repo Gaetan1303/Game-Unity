@@ -93,7 +93,7 @@ public class AllyAI : MonoBehaviour
         tp = maxTp;
         hp.OnDied += () => Destroy(gameObject, 1.2f);
         hp.OnStaggered += _ => InterruptAct();      // touché pendant une attaque / un sort : l'action est annulée
-        var pc = FindFirstObjectByType<PlayerController>();
+        var pc = FindAnyObjectByType<PlayerController>();
         if (pc != null) { hero = pc.transform; heroSel = pc.GetComponent<TargetSelector>(); }
         RefreshArte();
     }

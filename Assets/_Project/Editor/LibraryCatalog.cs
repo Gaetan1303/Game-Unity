@@ -440,6 +440,9 @@ public static class LibraryCatalog
             I("EcharpeDuVoyageur", "x_scarf", "Écharpe du voyageur", X, 500, 3, all, St(), "Les voyages forment la jeunesse.", M(SkillStat.ExpGain, 0.10f)),
             I("CapeDuVilain", "x_cape", "Cape du vilain", X, 700, 6, Own(H), St(atk: 8, def: 4), "Indispensable pour une bonne entrée en scène."),
 
+            // ----- Clé (ouvre la porte du boss d'un donjon ; jamais en vente)
+            I("CleDuGardien", "key_boss", "Clé du gardien", ItemType.Key, 0, 1, all, St(), "Ouvre la porte de l'antre du gardien."),
+
             // ----- Consommable
             new ItemDef { file = "PommeGel", id = "potion", name = "Pomme gel", type = ItemType.Consumable, price = 50, level = 1,
                           owners = all, stats = new StatBlock(), bonuses = new SkillModifier[0], heal = 0.4f,
@@ -654,6 +657,15 @@ public static class LibraryCatalog
         var cdb = AssetDatabase.LoadAssetAtPath<CharacterDatabase>($"{ResourcesFolder}/{CharacterDatabase.ResourceName}.asset");
         if (cdb == null) problems.Add("CharacterDatabase introuvable : lancez Jeu > 1 - Créer la bibliothèque.");
         else cdb.Validate(problems, idb);
+
+        foreach (var guid in AssetDatabase.FindAssets("t:DungeonConfig"))
+        {
+            var dc = AssetDatabase.LoadAssetAtPath<DungeonConfig>(AssetDatabase.GUIDToAssetPath(guid));
+            if (dc == null) continue;
+            dc.Validate(problems);
+            if (idb != null && !string.IsNullOrEmpty(dc.keyItemId) && idb.Get(dc.keyItemId) == null)
+                problems.Add($"{dc.displayName} : l'objet clé « {dc.keyItemId} » n'existe pas dans ItemDatabase (relancez Jeu > 1).");
+        }
 
         // mondes / portails : la destination doit exister dans le Build Settings
         foreach (var guid in AssetDatabase.FindAssets("t:WorldData"))

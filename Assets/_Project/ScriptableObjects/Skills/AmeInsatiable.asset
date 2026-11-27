@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_esprit_2
   displayName: "\xC2me insatiable"
   description: "+25 TP max et r\xE9g\xE9n\xE9ration +0,3/s."
+  owner: 1
   unlockLevel: 12
+  cost: 2
+  requires: skill_esprit_1
   modifiers:
   - stat: 3
     value: 25

@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_griffes_1
   displayName: "Griffes aff\xFBt\xE9es"
   description: "D\xE9g\xE2ts +8 %."
+  owner: 1
   unlockLevel: 2
+  cost: 1
+  requires: 
   modifiers:
   - stat: 0
     value: 0.08

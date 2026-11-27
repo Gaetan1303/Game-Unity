@@ -11,7 +11,7 @@ public class HubController : MonoBehaviour
 
     void Start()
     {
-        var pc = FindFirstObjectByType<PlayerController>();
+        var pc = FindAnyObjectByType<PlayerController>();
         if (pc != null) hero = pc.transform;
     }
 
@@ -33,6 +33,7 @@ public class HubController : MonoBehaviour
 
     void Activate(HubInteractable it)
     {
+        if (it.onInteract != null) { it.onInteract(); return; }
         switch (it.action)
         {
             case HubAction.Shop: if (HubUI.Instance != null) HubUI.Instance.OpenShop(); break;
@@ -44,6 +45,7 @@ public class HubController : MonoBehaviour
 
     static string Prompt(HubInteractable it)
     {
+        if (!string.IsNullOrEmpty(it.prompt)) return it.prompt;
         switch (it.action)
         {
             case HubAction.Shop: return "Entrée : parler au marchand";

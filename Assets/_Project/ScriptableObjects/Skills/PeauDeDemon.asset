@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_peau_1
   displayName: "Peau de d\xE9mon"
   description: +30 PV max.
+  owner: 1
   unlockLevel: 3
+  cost: 1
+  requires: 
   modifiers:
   - stat: 2
     value: 30

@@ -6,14 +6,14 @@ using UnityEngine;
 [RequireComponent(typeof(TargetSelector))]
 public class Hud : MonoBehaviour
 {
-    Health hp; PlayerStats stats; ArteCaster caster; TargetSelector sel;
+    Health hp; PlayerStats stats; ArteCaster caster; TargetSelector sel; PlayerController pc;
     GUIStyle st;
     float W; const float H = 1080f;
 
     void Start()
     {
         hp = GetComponent<Health>(); stats = GetComponent<PlayerStats>();
-        caster = GetComponent<ArteCaster>(); sel = GetComponent<TargetSelector>();
+        caster = GetComponent<ArteCaster>(); sel = GetComponent<TargetSelector>(); pc = GetComponent<PlayerController>();
     }
 
     // ---------- helpers ----------
@@ -77,7 +77,9 @@ public class Hud : MonoBehaviour
         var bm = BattleManager.Instance;
         var ct = ComboTracker.Instance;
 
-        Txt(new Rect(20, 8, 1800, 24), "ZQSD: ligne/profondeur | J: attaque (+direction = artes) | K: technique (+direction) | Ctrl: garde | Maj: course libre | Espace: saut | Tab: cible | L: Overlimit | H: objet", 15);
+        Txt(new Rect(20, 8, 1800, 24), "ZQSD: déplacement | J: attaque (+impulsion de direction = artes) | K: technique | Ctrl: garde | Maj: course | Espace: saut | Tab: cible | F: mode de déplacement | L: Overlimit | H: objet", 15);
+        if (pc != null && Time.unscaledTime < pc.ModeMessageUntil && !string.IsNullOrEmpty(pc.ModeMessage))
+            Txt(new Rect(0, 150, W, 36), pc.ModeMessage, 26, TextAnchor.UpperCenter, new Color(0.7f, 0.9f, 1f));
 
         // --- barres des ennemis en combat ---
         foreach (var e in EnemyAI.All)

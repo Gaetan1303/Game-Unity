@@ -102,7 +102,8 @@ public class GameMenu : MonoBehaviour
             {
                 var it = m.Items.Get(e.id);
                 if (it == null) continue;
-                if (it.IsEquipment) ownedGear.Add(it); else consumables.Add(it);
+                if (it.IsEquipment) ownedGear.Add(it);
+                else if (it.type == ItemType.Consumable) consumables.Add(it);      // les clés ne s'utilisent pas depuis le menu
             }
 
         sysIds.Clear();

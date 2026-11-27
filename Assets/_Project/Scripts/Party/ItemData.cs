@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // L'ordre Weapon, Armor, Accessory est utilisé comme index d'emplacement (0, 1, 2) : ne pas le changer.
-public enum ItemType { Weapon, Armor, Accessory, Consumable }
+public enum ItemType { Weapon, Armor, Accessory, Consumable, Key }
 
 /// <summary>Objet : équipement (arme, armure, accessoire) ou consommable.</summary>
 [CreateAssetMenu(menuName = "Jeu/Objet", fileName = "NouvelObjet")]
@@ -26,7 +26,7 @@ public class ItemData : ScriptableObject
     [Range(0f, 1f), Tooltip("Consommable : part des PV max rendue.")]
     public float healPercent;
 
-    public bool IsEquipment { get { return type != ItemType.Consumable; } }
+    public bool IsEquipment { get { return type == ItemType.Weapon || type == ItemType.Armor || type == ItemType.Accessory; } }
     public int SellPrice { get { return Mathf.Max(0, price / 2); } }
 
     public bool CanBeUsedBy(ArteOwner who)

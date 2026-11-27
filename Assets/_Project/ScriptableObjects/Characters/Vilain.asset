@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de4c46fd7a6f2434e9c7a21eaf7c288e, type: 3}
+  m_Name: Vilain
+  m_EditorClassIdentifier: Game.Runtime::CharacterData
+  id: hero
+  owner: 1
+  displayName: Vilain
+  title: "Seigneur d\xE9chu"
+  bio: "R\xE9incarn\xE9 dans un autre monde, le vilain compte bien y reprendre le
+    tr\xF4ne qu'on lui a refus\xE9."
+  portrait: Hero/idle_0
+  startLevel: 1
+  baseStats:
+    hp: 200
+    tp: 100
+    atk: 100
+    def: 10
+    spd: 100
+  growth:
+    hp: 25
+    tp: 6
+    atk: 8
+    def: 2
+    spd: 0
+  startsInParty: 1
+  startWeapon: w_hero_1
+  startArmor: a_tunic
+  startAccessory: 

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 171f31f6c72630e46bed5d94ddf2a891, type: 3}
+  m_Name: BouclierFidele
+  m_EditorClassIdentifier: Game.Runtime::SkillData
+  id: skill_k_garde
+  displayName: "Bouclier fid\xE8le"
+  description: "D\xE9fense +6."
+  owner: 2
+  unlockLevel: 2
+  cost: 1
+  requires: 
+  modifiers:
+  - stat: 8
+    value: 6

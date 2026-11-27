@@ -14,6 +14,11 @@ public class HubInteractable : MonoBehaviour
     [Tooltip("Hauteur de l'étiquette au-dessus des pieds.")]
     public float labelHeight = 3.2f;
 
+    [Tooltip("Texte de l'invite (vide = texte standard de l'action).")]
+    public string prompt;
+    /// <summary>Si renseigné, remplace l'action : permet de créer des interactions par code (donjon).</summary>
+    public System.Action onInteract;
+
     public static readonly List<HubInteractable> All = new List<HubInteractable>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

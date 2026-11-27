@@ -28,6 +28,9 @@ public class CameraFollow : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { shake = 0f; }
 
+    /// <summary>Recolle la caméra sur la cible au prochain rendu (changement de salle : pas de glissement à travers le décor).</summary>
+    public void SnapToTarget() { init = false; }
+
     void Awake() { cam = GetComponent<Camera>(); PixelView.SetCamera(cam); }
 
     void LateUpdate()

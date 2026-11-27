@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_chasseur
   displayName: Pas du chasseur
   description: "Vitesse de d\xE9placement +8 %."
+  owner: 1
   unlockLevel: 14
+  cost: 2
+  requires: skill_ombre_1
   modifiers:
   - stat: 1
     value: 0.08

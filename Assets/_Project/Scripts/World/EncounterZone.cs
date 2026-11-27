@@ -18,7 +18,7 @@ public class EncounterZone : MonoBehaviour
         foreach (var e in enemies) if (e != null) e.Active = false;
     }
 
-    void Start() { var p = FindFirstObjectByType<PlayerController>(); if (p != null) hero = p.transform; }
+    void Start() { var p = FindAnyObjectByType<PlayerController>(); if (p != null) hero = p.transform; }
 
     bool AllDead()
     {

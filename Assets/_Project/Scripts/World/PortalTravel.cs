@@ -26,6 +26,7 @@ public class PortalTravel : MonoBehaviour
             Debug.LogError($"Portail '{who}' : la scène '{destination.sceneName}' n'est pas dans le Build Settings (File > Build Profiles > Scene List).", context);
             return false;
         }
+        if (GameManager.Instance != null) GameManager.Instance.CurrentWorld = destination;
         SceneManager.LoadScene(destination.sceneName);
         return true;
     }

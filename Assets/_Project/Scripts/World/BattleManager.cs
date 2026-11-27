@@ -16,7 +16,7 @@ public class BattleManager : MonoBehaviour
     public static BattleManager Instance { get; private set; }
     public static bool InBattle => Instance != null && Instance.State == BattleState.Battle;
     /// <summary>Écran de résultats : le héros ne bouge / n'attaque plus, seule la confirmation (Entrée / bouton Sud) est active.</summary>
-    public static bool ControlsLocked { get { return (Instance != null && Instance.State == BattleState.Results) || GameMenu.IsOpen || HubUI.IsOpen || Time.frameCount <= UiKit.LastCloseFrame; } }
+    public static bool ControlsLocked { get { return (Instance != null && Instance.State == BattleState.Results) || GameMenu.IsOpen || HubUI.IsOpen || Time.frameCount <= UiKit.LastCloseFrame || DungeonController.Transitioning; } }
 
     public BattleState State { get; private set; }
     public string Banner { get; private set; }
@@ -41,7 +41,7 @@ public class BattleManager : MonoBehaviour
 
     public void Win(int exp, int gald)
     {
-        var stats = FindFirstObjectByType<PlayerStats>();
+        var stats = FindAnyObjectByType<PlayerStats>();
         var ct = ComboTracker.Instance;
         var party = PartyManager.Instance != null ? PartyManager.Instance.Model : null;
         int levels = 0;

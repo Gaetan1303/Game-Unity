@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_souffle_1
   displayName: Souffle infernal
   description: "R\xE9g\xE9n\xE9ration des TP +0,5/s."
+  owner: 1
   unlockLevel: 5
+  cost: 1
+  requires: 
   modifiers:
   - stat: 4
     value: 0.5

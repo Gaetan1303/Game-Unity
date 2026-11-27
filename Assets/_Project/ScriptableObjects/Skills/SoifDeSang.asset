@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_sang_1
   displayName: Soif de sang
   description: La jauge Overlimit se remplit 25 % plus vite.
+  owner: 1
   unlockLevel: 7
+  cost: 1
+  requires: 
   modifiers:
   - stat: 6
     value: 0.25

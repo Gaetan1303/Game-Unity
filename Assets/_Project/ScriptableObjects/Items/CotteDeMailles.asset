@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80c1f1b6310be404ebf3dca1e96fb950, type: 3}
+  m_Name: CotteDeMailles
+  m_EditorClassIdentifier: Game.Runtime::ItemData
+  id: a_mail
+  displayName: Cotte de mailles
+  description: Lourde, mais solide.
+  type: 1
+  price: 350
+  requiredLevel: 4
+  allowedOwners: 0100000002000000
+  stats:
+    hp: 20
+    tp: 0
+    atk: 0
+    def: 9
+    spd: 0
+  bonuses: []
+  healPercent: 0

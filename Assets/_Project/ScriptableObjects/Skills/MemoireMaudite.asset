@@ -15,7 +15,10 @@ MonoBehaviour:
   id: skill_memoire_1
   displayName: "M\xE9moire maudite"
   description: "Exp\xE9rience gagn\xE9e +15 %."
+  owner: 1
   unlockLevel: 8
+  cost: 1
+  requires: 
   modifiers:
   - stat: 5
     value: 0.15

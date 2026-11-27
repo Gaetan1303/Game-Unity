@@ -30,6 +30,8 @@ public static class GameInput
     public static bool JumpPressed() => Key(k => k.spaceKey.wasPressedThisFrame) || Pad(g => g.buttonSouth.wasPressedThisFrame);
     public static bool GuardHeld() => Key(k => k.leftCtrlKey.isPressed) || Pad(g => g.leftTrigger.isPressed);
     public static bool FreeRunHeld() => Key(k => k.leftShiftKey.isPressed) || Pad(g => g.leftShoulder.isPressed);
+    // Bascule entre le déplacement libre (toutes directions, défaut) et le déplacement linéaire classique (ligne vers la cible)
+    public static bool BattleModePressed() => Key(k => k.fKey.wasPressedThisFrame) || Pad(g => g.leftStickButton.wasPressedThisFrame);
     public static bool SwitchTargetPressed() => Key(k => k.tabKey.wasPressedThisFrame) || Pad(g => g.rightShoulder.wasPressedThisFrame);
     public static bool OverlimitPressed() => Key(k => k.lKey.wasPressedThisFrame) || Pad(g => g.rightTrigger.wasPressedThisFrame);
     public static bool ItemPressed() => Key(k => k.hKey.wasPressedThisFrame) || Pad(g => g.buttonNorth.wasPressedThisFrame);

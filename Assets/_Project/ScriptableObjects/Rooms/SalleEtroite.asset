@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6556954b5e54ec40b7a5c0deafabec2, type: 3}
+  m_Name: SalleEtroite
+  m_EditorClassIdentifier: Game.Runtime::RoomTemplate
+  id: combat_tall
+  displayName: "Salle \xE9troite"
+  type: 1
+  size: {x: 22, y: 18}
+  exits: 15
+  weight: 1
+  props:
+  - sprite: barrel
+    pos: {x: -9, y: 7}
+    scale: 1.1
+    solid: 1
+  - sprite: barrel
+    pos: {x: 9, y: 7}
+    scale: 1.1
+    solid: 1
+  enemySlots:
+  - {x: 0, y: 5}
+  - {x: -4, y: -3}
+  - {x: 4, y: -3}
+  featurePoints: []

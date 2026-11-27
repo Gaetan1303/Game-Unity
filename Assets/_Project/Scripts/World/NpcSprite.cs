@@ -27,7 +27,7 @@ public class NpcSprite : SpriteActor
 
     void Start()
     {
-        var pc = FindFirstObjectByType<PlayerController>();
+        var pc = FindAnyObjectByType<PlayerController>();
         if (pc != null) hero = pc.transform;
     }
 
