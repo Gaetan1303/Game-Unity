@@ -1,0 +1,27 @@
+# Hero idle sprite palette (RGB hex; transparent pixels use alpha 0)
+# Maximum opaque colors: 18
+# Outline
+#070404
+# Hair and armor whites
+#FDFEFE
+#E6E9F5
+#A5A7B7
+#6B6470
+# Reds
+#D1220F
+#671810
+#C74227
+# Gold
+#E8B923
+#9A6E18
+# Leather and trousers
+#4A3935
+#74442B
+#2D2421
+# Skin and eyes
+#CBA591
+#A88677
+#E08A2E
+#B4541E
+# Gloves
+#181517

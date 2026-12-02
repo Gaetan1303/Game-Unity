@@ -1,0 +1,35 @@
+{
+  "geometry": {
+    "canvas": 768,
+    "figure_height": 0.75,
+    "baseline": 0.92
+  },
+  "frames": {
+    "idle_0": { "desc": "neutral standing idle, front three-quarter pose, arms relaxed" },
+    "idle_1": { "desc": "relaxed standing idle, subtle breathing pose" },
+    "idle_2": { "desc": "alert standing idle, subtle weight shift" },
+    "walk_0": { "desc": "walking cycle contact pose, moving right" },
+    "walk_1": { "desc": "walking cycle passing pose, moving right" },
+    "walk_2": { "desc": "walking cycle contact pose, moving right, opposite leg" },
+    "walk_3": { "desc": "walking cycle passing pose, moving right, opposite leg" },
+    "run_0": { "desc": "running cycle contact pose, moving right" },
+    "run_1": { "desc": "running cycle passing pose, moving right" },
+    "run_2": { "desc": "running cycle contact pose, moving right, opposite leg" },
+    "run_3": { "desc": "running cycle passing pose, moving right, opposite leg" },
+    "jump_0": { "desc": "jump takeoff, knees bent, moving right" },
+    "jump_1": { "desc": "jump apex, airborne, moving right" },
+    "jump_2": { "desc": "falling from jump, airborne, moving right" },
+    "guard": { "desc": "defensive guard stance, braced, facing right" },
+    "cast": { "desc": "magic casting stance, one hand forward, facing right" },
+    "cast_wave": { "desc": "magic wave release, arm thrust forward, facing right" },
+    "attack1_0": { "desc": "first melee attack windup, facing right" },
+    "attack1_1": { "desc": "first melee attack follow-through, facing right" },
+    "attack2_0": { "desc": "second melee attack windup, facing right" },
+    "attack2_1": { "desc": "second melee attack follow-through, facing right" },
+    "attack3_0": { "desc": "third melee attack windup, facing right" },
+    "attack3_1": { "desc": "third melee attack follow-through, facing right" },
+    "hurt": { "desc": "hurt recoil pose, facing right" },
+    "down": { "desc": "knocked down on the ground, facing right" },
+    "victory": { "desc": "victory pose, confident stance, facing right" }
+  }
+}

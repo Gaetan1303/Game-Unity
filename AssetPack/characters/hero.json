@@ -1,0 +1,24 @@
+{
+  "id": "hero",
+  "reference": "reference/hero_reference.png",
+  "seed": 1012217265509612,
+  "model": {
+    "ckpt": "amanatsuIllustrious_v11.safetensors",
+    "lora": "",
+    "lora_strength": 0.65,
+    "controlnet": "xinsirControlnetOpenpose_v10.safetensors",
+    "cn_strength": 0.85,
+    "cn_end": 0.75,
+    "steps": 30,
+    "cfg": 4.5,
+    "sampler": "dpmpp_2m",
+    "scheduler": "karras",
+    "denoise": 0.55
+  },
+  "positive": "professional anime JRPG character sprite, original adult male knight, white spiky hair, amber eyes, tan skin, subtle cheek scar, stern expression, white and red long military coat, gold ornament, silver armor, brown utility belts, black undersuit, armored boots, clean cel shading, readable silhouette, full body, character facing right, {pose}, solid green background, feet at the bottom edge",
+  "negative": "child, teenage, female, feminine, androgynous, weapon, sword, staff, multiple characters, multiple views, cropped head, cropped feet, side view, back view, scenery, floor, shadow, text, watermark, logo, photorealistic, 3d render, blurry, bad anatomy, extra limbs, malformed hands",
+  "output": {
+    "scale": 384,
+    "colors": 24
+  }
+}
